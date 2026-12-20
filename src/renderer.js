@@ -1,0 +1,108 @@
+"use strict";
+const $ = (s) => document.querySelector(s);
+const el = (t, props = {}, ...kids) => { const e = Object.assign(document.createElement(t), props); e.append(...kids); return e; };
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const PRESETS = [["Custom…", ""], ["YouTube", "https://www.youtube.com/"], ["Vimeo", "https://vimeo.com/"], ["Twitch", "https://www.twitch.tv/"],
+  ["Reddit", "https://www.reddit.com/"], ["X", "https://x.com/"], ["Instagram", "https://www.instagram.com/"], ["TikTok", "https://www.tiktok.com/"],
+  ["Bluesky", "https://bsky.app/"], ["Netflix", "https://www.netflix.com/"], ["Hacker News", "https://news.ycombinator.com/"], ["Local feed wall", "http://localhost:3000/wall.html"]];
+const newId = () => [...crypto.getRandomValues(new Uint8Array(6))].map((b) => b.toString(16).padStart(2, "0")).join("");
+const normUrl = (s) => { s = s.trim(); if (!s) return null; if (!/^[a-z][a-z0-9+.-]*:/i.test(s)) s = "https://" + s;
+  try { const u = new URL(s); return /^https?:$/.test(u.protocol) ? u.href : null; } catch { return null; } };
+
+let tiles = [], Z = 10, focused = null; const wins = new Map(); const detachedTiles = new Map();
+const desk = () => $("#desk").getBoundingClientRect();
+
+function apply(p) {
+  const d = desk(), g = p.t.g, w = p.el;
+  if (g.max) Object.assign(w.style, { left: 0, top: 0, width: d.width + "px", height: d.height + "px" });
+  else Object.assign(w.style, { left: g.x + "px", top: g.y + "px", width: g.w + "px", height: g.h + "px" });
+  w.style.zIndex = p.z; w.classList.toggle("max", !!g.max); w.classList.toggle("min", !!g.min);
+  p.task.classList.toggle("min", !!g.min); p.task.classList.toggle("on", focused === p && !g.min);
+}
+function focus(p) { p.t.g.min = false; focused = p; p.z = ++Z; wins.forEach((q) => { q.el.classList.toggle("focus", q === p); apply(q); }); persist(); }
+function constrain(p) { const d = desk(), g = p.t.g; g.w = clamp(g.w, 300, Math.max(300, d.width)); g.h = clamp(g.h, 200, Math.max(200, d.height));
+  g.x = clamp(g.x, -g.w + 80, Math.max(0, d.width - 80)); g.y = clamp(g.y, 0, Math.max(0, d.height - 30)); }
+function dragStart(p, e, mode) {
+  if (e.button !== 0 || (e.target.closest("button") && mode === "move")) return;
+  const g = p.t.g; if (g.max && mode === "size") return; focus(p); e.preventDefault();
+  let sx = e.clientX, sy = e.clientY, g0 = { ...g }, restored = !g.max; document.body.classList.add("dragging");
+  const mv = (ev) => {
+    if (!restored) { if (Math.hypot(ev.clientX - sx, ev.clientY - sy) < 5) return;
+      const d = desk(); g.max = false; g.w = p.prev?.w || 560; g.h = p.prev?.h || 400; sx = ev.clientX; sy = ev.clientY;
+      g0 = { ...g, x: clamp(sx - g.w / 2, 0, Math.max(0, d.width - g.w)), y: 0 }; restored = true; }
+    const dx = ev.clientX - sx, dy = ev.clientY - sy;
+    if (mode === "move") { g.x = g0.x + dx; g.y = g0.y + dy; } else { g.w = g0.w + dx; g.h = g0.h + dy; }
+    constrain(p); apply(p); };
+  const up = () => { removeEventListener("pointermove", mv); document.body.classList.remove("dragging"); persist(); };
+  addEventListener("pointermove", mv); addEventListener("pointerup", up, { once: true }); addEventListener("pointercancel", up, { once: true });
+}
+const toggleMax = (p) => { if (p.t.g.max) p.t.g.max = false; else { p.prev = { ...p.t.g }; p.t.g.max = true; } focus(p); };
+const minimize = (p) => { p.t.g.min = true; if (focused === p) focused = null; wins.forEach(apply); persist(); };
+
+let timer; function persist(now) { clearTimeout(timer); timer = setTimeout(() => window.feed.saveTiles([...[...wins.values()].map((p) => p.t), ...detachedTiles.values()]), now ? 0 : 500); }
+
+function openTile(t) {
+  const n = wins.size, d = desk();
+  if (!t.g || !t.g.w) t.g = { x: 24 + (n % 8) * 34, y: 16 + (n % 8) * 30, w: Math.min(620, d.width - 40), h: Math.min(440, d.height - 30), min: false, max: false };
+  const p = { t, z: ++Z };
+  const wv = document.createElement("webview");
+  wv.setAttribute("partition", `persist:tile-${t.id}`); wv.setAttribute("src", t.url);
+  const urlBox = el("input", { value: t.url, spellcheck: false });
+  const btn = (txt, title, f) => { const b = el("button", { textContent: txt, title }); b.onclick = (e) => { e.stopPropagation(); try { f(); } catch {} }; return b; };
+  let ready = false; wv.addEventListener("dom-ready", () => { ready = true; });
+  const nav = el("div", { className: "nav" }, btn("◀", "Back", () => wv.goBack()), btn("▶", "Forward", () => wv.goForward()), btn("↻", "Reload", () => wv.reload()), urlBox);
+  urlBox.onkeydown = (e) => { if (e.key === "Enter") { const u = normUrl(urlBox.value); if (u) wv.loadURL(u); } };
+  const mute = btn("🔊", "Mute / unmute this tile", () => { if (!ready) return; const m = !wv.isAudioMuted(); wv.setAudioMuted(m); mute.textContent = m ? "🔇" : "🔊"; }); p.mute = mute; p.wv = wv; p.isReady = () => ready;
+  const title = el("div", { className: "title" }, el("b", { textContent: t.name }), mute,
+    btn("⧉", "Send to a monitor", () => sendToDisplay(p)), btn("—", "Minimize", () => minimize(p)), btn("▢", "Maximize / restore", () => toggleMax(p)),
+    btn("✕", "Remove tile and forget its login", async () => { if (!confirm(`Remove "${t.name}" and delete its saved login?`)) return;
+      p.task.remove(); p.el.remove(); wins.delete(t.id); await window.feed.forgetTile(t.id); persist(true); $("#empty").hidden = wins.size > 0; }));
+  const shield = el("div", { className: "shield" }), grip = el("div", { className: "grip" });
+  p.el = el("div", { className: "win" }, title, nav, el("div", { className: "body" }, wv, shield), grip);
+  p.task = el("button", { textContent: t.name, title: t.name }); p.task.onclick = () => { if (focused === p && !t.g.min) minimize(p); else focus(p); };
+  const sync = (e) => { if (e.url && /^https?:/.test(e.url)) { t.url = e.url; urlBox.value = e.url; persist(); } };
+  wv.addEventListener("did-navigate", sync); wv.addEventListener("did-navigate-in-page", (e) => { if (e.isMainFrame) sync(e); });
+  $("#tasks").append(p.task); $("#desk").append(p.el); wins.set(t.id, p); $("#empty").hidden = true;
+  title.addEventListener("pointerdown", (e) => dragStart(p, e, "move")); grip.addEventListener("pointerdown", (e) => dragStart(p, e, "size"));
+  title.addEventListener("dblclick", (e) => { if (!e.target.closest("button")) toggleMax(p); });
+  p.el.addEventListener("pointerdown", () => { if (focused !== p) focus(p); }, true);
+  constrain(p); apply(p); focus(p); return p;
+}
+
+async function sendToDisplay(p) {
+  const ds = await window.feed.listDisplays(); const list = $("#dlist"); list.replaceChildren();
+  ds.forEach((d, i) => { const b = el("button", { type: "button", className: "dispbtn", textContent: `Screen ${i + 1}  (${d.w}×${d.h})${d.primary ? "  · main" : ""}` });
+    b.onclick = async () => { $("#ddlg").close(); const t = p.t; t.display = d.id;
+      p.task.remove(); p.el.remove(); wins.delete(t.id); detachedTiles.set(t.id, t); $("#empty").hidden = wins.size > 0 || detachedTiles.size > 0;
+      await window.feed.saveTiles([...[...wins.values()].map((q) => q.t), ...detachedTiles.values()]);
+      if (!(await window.feed.detachTile(t.id, d.id))) { detachedTiles.delete(t.id); t.display = null; openTile(t); } };
+    list.append(b); });
+  $("#ddlg").showModal();
+}
+window.feed.onReturned(({ id, url }) => { const t = detachedTiles.get(id); if (!t) return; detachedTiles.delete(id); t.url = url; t.display = null; openTile(t); persist(true); });
+
+function arrange(kind) {
+  const list = [...wins.values()].filter((p) => !p.t.g.min), d = desk(); if (!list.length) return;
+  list.forEach((p, i) => { const g = p.t.g; g.max = false;
+    if (kind === "tile") { const cols = Math.ceil(Math.sqrt(list.length)), rows = Math.ceil(list.length / cols), w = d.width / cols, h = d.height / rows;
+      Object.assign(g, { x: (i % cols) * w + 3, y: Math.floor(i / cols) * h + 3, w: w - 6, h: h - 6 }); }
+    else Object.assign(g, { x: 24 + i * 34, y: 16 + i * 30, w: Math.min(640, d.width - 60), h: Math.min(460, d.height - 40) });
+    p.z = ++Z; constrain(p); apply(p); });
+  persist(true);
+}
+addEventListener("resize", () => wins.forEach((p) => { constrain(p); apply(p); }));
+$("#tile").onclick = () => arrange("tile"); $("#cascade").onclick = () => arrange("cascade");
+let allMuted = false;
+$("#muteall").onclick = () => { allMuted = !allMuted; wins.forEach((p) => { if (p.isReady()) { p.wv.setAudioMuted(allMuted); p.mute.textContent = allMuted ? "🔇" : "🔊"; } }); $("#muteall").textContent = allMuted ? "🔊 Unmute all" : "🔇 Mute all"; };
+
+$("#preset").replaceChildren(...PRESETS.map(([n, u]) => el("option", { textContent: n, value: u })));
+$("#preset").onchange = () => { const o = $("#preset").selectedOptions[0]; if (o.value) { $("#nm").value = o.textContent; $("#url").value = o.value; } };
+$("#add").onclick = () => { $("#nm").value = $("#url").value = ""; $("#preset").selectedIndex = 0; $("#dlg").showModal(); };
+$("#ok").onclick = () => { const u = normUrl($("#url").value); if (!u) { $("#msg").textContent = "That doesn't look like an http(s) address."; return; }
+  const t = { id: newId(), name: ($("#nm").value.trim() || new URL(u).hostname).slice(0, 60), url: u }; openTile(t); persist(true); $("#msg").textContent = ""; };
+
+$("#ambient").onclick = () => { const on = document.body.classList.toggle("ambient"); try { localStorage.ambient = on ? "1" : "0"; } catch {} };
+try { if (localStorage.ambient === "1") document.body.classList.add("ambient"); } catch {}
+(async () => { tiles = await window.feed.loadTiles();
+  tiles.forEach((t) => { if (t.detached) detachedTiles.set(t.id, t); else { t.display = null; openTile(t); } });
+  $("#empty").hidden = wins.size > 0 || detachedTiles.size > 0; })();

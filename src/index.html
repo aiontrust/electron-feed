@@ -1,0 +1,30 @@
+<!doctype html><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; frame-src https: http:;">
+<title>Electron Feed</title>
+<link rel="stylesheet" href="style.css">
+<header>
+ <b>Electron Feed</b>
+ <button id="add">+ Tile</button>
+ <button id="tile" title="Arrange in a grid">▦ Tile</button>
+ <button id="cascade" title="Stack with offset">❐ Cascade</button>
+ <button id="ambient" title="Glow, scanlines and vignette">✨ Ambient</button>
+ <button id="muteall">🔇 Mute all</button>
+ <span id="msg"></span>
+</header>
+<div id="desk"><div id="empty">Add a tile. Log in once inside it, and it stays signed in.</div></div>
+<div id="tasks"></div>
+
+<dialog id="ddlg"><form method="dialog">
+ <h3>Send to which screen?</h3><div id="dlist"></div>
+ <small>The tile goes full-screen on that monitor and keeps its login. Esc or Return brings it back.</small>
+ <div class="row"><button value="x">Cancel</button></div>
+</form></dialog>
+<dialog id="dlg"><form method="dialog">
+ <h3>Add a tile</h3>
+ <select id="preset"></select>
+ <input id="nm" placeholder="Name">
+ <input id="url" placeholder="https://…">
+ <small>Each tile has its own separate cookies and logins, so tiles never share a session.</small>
+ <div class="row"><button value="ok" id="ok">Add</button><button value="x">Cancel</button></div>
+</form></dialog>
+<script src="renderer.js"></script>

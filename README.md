@@ -1,0 +1,41 @@
+# electron-feed
+
+A desktop of windows. Every tile is a real browser view (Chromium `<webview>`) with its **own saved login session**,
+so you sign in to each site once, inside its tile, and it stays signed in. Tiles never share cookies, so one tile's
+watching can't shape another's recommendations. Drag, resize, minimize, maximize, tile or cascade them like OS windows.
+
+- Logins live only on your machine, in per-tile Chromium partitions (`persist:tile-<id>`). The app never sees or stores passwords.
+- Layout (names, URLs, window positions) is saved to `tiles.json` in the app's user-data folder.
+- Removing a tile (✕) also wipes that tile's cookies, storage and cache.
+- **Send to monitor (⧉):** a tile can go full-screen on any connected display with its login intact. Move the mouse to show the strip;
+  **Esc** or **Return to desktop** brings it back. Detached tiles reopen on the same screen at next launch (if that screen is connected; otherwise they return to the desktop).
+- **Ambient (✨):** optional glow, scanlines and vignette, for the look of a wall of screens in a dim room.
+- A tile is just a URL, so it can also hold the companion feed server: add a tile for `http://localhost:3000/wall.html`.
+
+## Run (Debian)
+```bash
+sudo apt install nodejs npm        # Node 18+
+npm install
+npm start                          # runs with --no-sandbox for development
+```
+`npm run start:sandboxed` uses Chromium's sandbox; on Debian this needs unprivileged user namespaces
+(`sysctl kernel.unprivileged_userns_clone=1` on older kernels) or `chrome-sandbox` set-uid root.
+
+## Package a .deb
+```bash
+npm run dist                       # outputs ./dist/*.deb and an AppImage
+sudo apt install ./dist/electron-feed_*.deb
+```
+Edit `author`/`maintainer` in `package.json` first (deb packaging requires an email).
+
+## Security model
+- App shell: `contextIsolation`, `sandbox`, no Node in the renderer, strict CSP, one tiny preload bridge (load/save tiles, forget a tile).
+- Tiles: only `http(s)` URLs; only partitions named `persist:tile-<hex>`; no preload, no Node, `webSecurity` on. Anything else is refused at attach time.
+- Permissions in tiles: camera, microphone, location and notifications are denied; fullscreen and clipboard-write are allowed.
+- Popups inside a tile (including OAuth pop-ups) load in the same tile instead of opening new windows.
+
+## Known limits
+- **DRM video (Netflix, Disney+, etc.)** needs Widevine, which stock Electron does not ship. Open those in Google Chrome instead
+  (the Chrome `.deb` includes Widevine), or look at castLabs' Widevine-enabled Electron builds.
+- **Google sign-in** often refuses embedded browsers ("This browser may not be secure"). Sites that use "Sign in with Google" may not work in a tile.
+- Some sites (X, Instagram) may show extra bot-checks to an embedded browser. Nothing here bypasses them.

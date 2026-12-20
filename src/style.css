@@ -1,0 +1,40 @@
+:root{color-scheme:dark;--bar:42px;--task:38px}
+html,body{margin:0;height:100%;overflow:hidden;background:#0d0f14;color:#eee;font:14px system-ui}
+input,select,button{background:#222;color:#eee;border:1px solid #444;border-radius:6px;padding:.3rem .6rem;font:inherit}
+button{cursor:pointer} button:hover{background:#333}
+header{position:fixed;inset:0 0 auto 0;height:var(--bar);display:flex;gap:.4rem;align-items:center;padding:0 .5rem;background:#1b1b1b;z-index:100000;box-sizing:border-box}
+#msg{color:#8bc;font-size:12px}
+#desk{position:fixed;left:0;right:0;top:var(--bar);bottom:var(--task);background:radial-gradient(circle at 30% 20%,#1a2233,#0d0f14 70%);overflow:hidden}
+#tasks{position:fixed;left:0;right:0;bottom:0;height:var(--task);display:flex;gap:4px;align-items:center;padding:0 6px;background:#1b1b1b;overflow-x:auto;z-index:100000;box-sizing:border-box}
+#tasks button{max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#tasks button.on{background:#2b5cff;border-color:#2b5cff} #tasks button.min{opacity:.55}
+.win{box-sizing:border-box;position:absolute;display:flex;flex-direction:column;background:#1a1a1a;border:1px solid #333;border-radius:8px;box-shadow:0 6px 24px #0009;overflow:hidden;min-width:300px;min-height:200px}
+.win.focus{border-color:#2b5cff;box-shadow:0 8px 32px #000c} .win.min{display:none}
+.title{display:flex;align-items:center;gap:4px;padding:3px 4px 3px 8px;background:#242424;cursor:grab;user-select:none;flex:none}
+.win.focus .title{background:#22305a} .title b{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px}
+.title button,.nav button{padding:0 .45rem;line-height:1.5}
+.nav{display:flex;gap:4px;padding:3px;background:#1f1f1f;flex:none} .nav input{flex:1;min-width:0;padding:.15rem .5rem}
+.body{position:relative;flex:1;min-height:0;display:flex}
+webview{flex:1;width:100%;height:100%;background:#000}
+.shield{position:absolute;inset:0;z-index:5} .win.focus .shield{display:none}
+body.dragging webview{pointer-events:none} body.dragging .win.focus .shield{display:block}
+.grip{position:absolute;right:0;bottom:0;width:18px;height:18px;cursor:nwse-resize;z-index:6;
+ background:linear-gradient(135deg,transparent 55%,#667 55%,#667 65%,transparent 65%,transparent 75%,#667 75%,#667 85%,transparent 85%)}
+.win.max .grip{display:none}
+dialog{background:#1b1b1b;color:#eee;border:1px solid #444;border-radius:10px;width:min(460px,94vw)}
+dialog input,dialog select{width:100%;box-sizing:border-box;margin:.25rem 0 .6rem} dialog small{color:#999;display:block;margin-bottom:.6rem}
+.row{display:flex;gap:6px}
+#empty{position:absolute;inset:0;display:grid;place-items:center;color:#667;pointer-events:none}
+#empty[hidden]{display:none}
+
+body.single{background:#000}
+body.single #stage{position:fixed;inset:0} body.single webview{position:absolute;inset:0}
+#hud{position:fixed;top:10px;left:50%;transform:translateX(-50%);display:flex;gap:8px;align-items:center;padding:6px 10px;background:#000c;border-radius:10px;z-index:10;opacity:0;pointer-events:none;transition:opacity .25s}
+body.hud #hud{opacity:1;pointer-events:auto}
+.dispbtn{display:block;width:100%;text-align:left;margin:.25rem 0}
+/* ambient look: soft glow, scanlines and vignette, like a wall of screens in a dim room */
+body.ambient #desk{background:radial-gradient(circle at 70% 30%,#16213a,#05060a 75%)}
+body.ambient .win{box-shadow:0 0 30px 2px rgba(80,140,255,.28),0 8px 32px #000c}
+body.ambient .win.focus{box-shadow:0 0 38px 4px rgba(90,150,255,.42),0 8px 32px #000c}
+body.ambient .body::after,body.ambient.single #stage::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:4;
+ background:repeating-linear-gradient(0deg,rgba(0,0,0,.13) 0 1px,transparent 1px 3px);box-shadow:inset 0 0 70px rgba(0,0,0,.5)}
