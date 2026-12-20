@@ -4,7 +4,16 @@ const el = (t, props = {}, ...kids) => { const e = Object.assign(document.create
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const PRESETS = [["Custom…", ""], ["YouTube", "https://www.youtube.com/"], ["Vimeo", "https://vimeo.com/"], ["Twitch", "https://www.twitch.tv/"],
   ["Reddit", "https://www.reddit.com/"], ["X", "https://x.com/"], ["Instagram", "https://www.instagram.com/"], ["TikTok", "https://www.tiktok.com/"],
-  ["Bluesky", "https://bsky.app/"], ["Netflix", "https://www.netflix.com/"], ["Hacker News", "https://news.ycombinator.com/"], ["Local feed wall", "http://localhost:3000/wall.html"]];
+  ["Bluesky", "https://bsky.app/"], ["Netflix", "https://www.netflix.com/"], ["Hacker News", "https://news.ycombinator.com/"], ["Local feed wall", "http://localhost:3000/wall.html"],
+  // ambient / public-data sources: maps, radar, dashboards and headline pages
+  ["— Ambient: USGS earthquakes", "https://earthquake.usgs.gov/earthquakes/map/"], ["— Ambient: Windy (wind and weather)", "https://www.windy.com/"],
+  ["— Ambient: Blitzortung lightning", "https://map.blitzortung.org/"], ["— Ambient: NOAA radar", "https://radar.weather.gov/"],
+  ["— Ambient: NASA live", "https://www.nasa.gov/live/"], ["— Ambient: Wikipedia recent changes", "https://en.wikipedia.org/wiki/Special:RecentChanges"],
+  ["— Ambient: Stellarium sky", "https://stellarium-web.org/"], ["— Ambient: AirNow air quality", "https://gispub.epa.gov/airnow/"],
+  ["— Ambient: Dolphin sightings (Chesapeake DolphinWatch)", "https://www.chesapeakedolphinwatch.org/"], ["— Ambient: Reddit r/all", "https://www.reddit.com/r/all/"], ["— Ambient: World clock", "https://time.is/"],
+  ["— News: AP News", "https://apnews.com/"], ["— News: BBC News", "https://www.bbc.com/news"]];
+const AMBIENT_SET = ["— Ambient: USGS earthquakes", "— Ambient: Windy (wind and weather)", "— Ambient: Blitzortung lightning", "— Ambient: NOAA radar", "— Ambient: Wikipedia recent changes", "— Ambient: Dolphin sightings (Chesapeake DolphinWatch)", "Hacker News"];
+const FRAMES = ["crt", "panel", "none", "tv"];
 const newId = () => [...crypto.getRandomValues(new Uint8Array(6))].map((b) => b.toString(16).padStart(2, "0")).join("");
 const normUrl = (s) => { s = s.trim(); if (!s) return null; if (!/^[a-z][a-z0-9+.-]*:/i.test(s)) s = "https://" + s;
   try { const u = new URL(s); return /^https?:$/.test(u.protocol) ? u.href : null; } catch { return null; } };
@@ -192,8 +201,11 @@ $("#muteall").onclick = () => { allMuted = !allMuted; wins.forEach((p) => { if (
 $("#preset").replaceChildren(...PRESETS.map(([n, u]) => el("option", { textContent: n, value: u })));
 $("#preset").onchange = () => { const o = $("#preset").selectedOptions[0]; if (o.value) { $("#nm").value = o.textContent; $("#url").value = o.value; } };
 $("#add").onclick = () => { $("#nm").value = $("#url").value = ""; $("#preset").selectedIndex = 0; $("#dlg").showModal(); };
+const addTile = (name, u) => openTile({ id: newId(), name: name.slice(0, 60), url: u, look: "bare", frame: FRAMES[wins.size % FRAMES.length] });
 $("#ok").onclick = () => { const u = normUrl($("#url").value); if (!u) { $("#msg").textContent = "That doesn't look like an http(s) address."; return; }
-  const FR = ["crt", "panel", "none", "tv"]; const t = { id: newId(), name: ($("#nm").value.trim() || new URL(u).hostname).slice(0, 60), url: u, look: "bare", frame: FR[wins.size % FR.length] }; openTile(t); persist(true); $("#msg").textContent = ""; };
+  addTile($("#nm").value.trim() || new URL(u).hostname, u); persist(true); $("#msg").textContent = ""; };
+// one click: a themed wall of public-data screens, laid out as a wall
+$("#aset").onclick = () => { $("#dlg").close(); AMBIENT_SET.forEach((n) => { const u = PRESETS.find((x) => x[0] === n)[1]; addTile(n.replace(/^— (Ambient|News): /, ""), u); }); arrange("wall"); persist(true); };
 
 $("#ambient").onclick = () => { const on = document.body.classList.toggle("ambient"); try { localStorage.ambient = on ? "1" : "0"; } catch {} };
 try { if (localStorage.ambient === "1") document.body.classList.add("ambient"); } catch {}

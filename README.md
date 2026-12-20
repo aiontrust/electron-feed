@@ -74,6 +74,10 @@ Audio from every tile comes out of one Electron process, so OBS sees one audio s
 
 **Be realistic about copyright.** Muting reduces slips, but it can't identify copyrighted material, and the picture itself can be flagged. A claim or strike counts the same whether or not you earn money, and a new channel opened after a ban is treated as evasion. Streaming other people's content is your decision and your risk.
 
+## Presets and the ambient set
+
+The **+ Tile** menu has presets for public-data screens: USGS earthquakes, Windy, Blitzortung lightning, NOAA radar, NASA live, Wikipedia recent changes, Stellarium sky, AirNow, a live dolphin-sightings map (Chesapeake DolphinWatch), Reddit r/all and a world clock, plus AP and BBC News headline pages. **Add ambient set** in that dialog adds seven of them at once as bare windows and lays them out as a wall.
+
 ## Package a .deb
 ```bash
 npm run dist                       # outputs ./dist/*.deb and an AppImage

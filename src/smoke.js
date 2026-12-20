@@ -14,7 +14,16 @@ module.exports = (win, { detached }) => {
     win.webContents.once("did-finish-load", async () => {
       const out = {};
       try {
-        if (phase === "restore") {
+        if (phase === "preset") {
+          await wait(1500);
+          out.presets = await ev(`[...document.querySelector("#preset").options].map(o=>o.textContent).filter(t=>t.startsWith("—")).length`);
+          out.before = await ev(`document.querySelectorAll(".win").length`);
+          await ev(`document.querySelector("#add").click()`); await wait(300);
+          await ev(`document.querySelector("#aset").click()`); await wait(1500);
+          out.after = await ev(`[...document.querySelectorAll(".win")].map(w=>{const r=w.getBoundingClientRect();return {bare:w.classList.contains("bare"),f:[...w.classList].find(c=>c.startsWith("f-")),r:[Math.round(r.x),Math.round(r.y),Math.round(r.width),Math.round(r.height)]}})`);
+          out.dialogClosed = await ev(`!document.querySelector("#dlg").open`);
+          out.names = await ev(`[...document.querySelectorAll("#tasks .nm")].map(b=>b.textContent)`);
+        } else if (phase === "restore") {
           await wait(3000);
           out.restoreWindows = BrowserWindow.getAllWindows().length; out.restoreDetached = [...detached.keys()].length;
           out.restoreDesktopWins = await ev(`document.querySelectorAll(".win").length`);
