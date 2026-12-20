@@ -122,14 +122,15 @@ const winMenu = (e, p) => menu(e, [
   ["Frame: panel", () => setFrame(p, "panel"), p.t.frame === "panel"], ["Frame: none", () => setFrame(p, "none"), p.t.frame === "none"],
   ["Mute / unmute", () => p.mute.click()], ["Send to monitor…", () => sendToDisplay(p)],
   [p.t.g.max ? "Restore size" : "Maximize", () => toggleMax(p)], ["Minimize", () => minimize(p)], ["Remove tile…", () => p.remove()]]);
+async function toggleFs() { const on = await window.feed.toggleFullscreen(); document.body.classList.toggle("fs", !!on); }
 function setZen(on) { document.body.classList.toggle("zen", on); dispatchEvent(new Event("resize")); }
 function bareAll() { const toBare = [...wins.values()].some((p) => p.t.look !== "bare"); wins.forEach((p) => { p.t.look = toBare ? "bare" : "normal"; constrain(p); apply(p); }); persist(true); }
 addEventListener("pointerdown", (e) => { if (!e.target.closest("#menu")) closeMenu(); }, true);
-addEventListener("keydown", (e) => { if (e.key === "Escape") { closeMenu(); if (document.body.classList.contains("zen")) setZen(false); } });
+addEventListener("keydown", (e) => { if (e.key === "Escape") { closeMenu(); if (document.body.classList.contains("fs")) toggleFs(); if (document.body.classList.contains("zen")) setZen(false); } });
 $("#desk").addEventListener("contextmenu", (e) => { if (e.target !== $("#desk")) return; e.preventDefault();
   menu(e, [["Add tile…", () => $("#add").click()], ["Wall layout", () => arrange("wall")], ["Loft layout (scattered)", () => arrange("loft")], ["Even grid", () => arrange("tile")], ["Cascade windows", () => arrange("cascade")],
-    ["Hide / show all title bars", bareAll], [document.body.classList.contains("auto") ? "Always show top and bottom bars" : "Auto-hide top and bottom bars", () => setAuto(!document.body.classList.contains("auto"))], [document.body.classList.contains("zen") ? "Exit zen mode" : "Zen mode (hide bars)", () => setZen(!document.body.classList.contains("zen"))]]); });
-$("#bareall").onclick = bareAll; $("#zen").onclick = () => setZen(true);
+    ["Hide / show all title bars", bareAll], [document.body.classList.contains("fs") ? "Leave full screen" : "Full screen (whole display)", toggleFs], [document.body.classList.contains("auto") ? "Always show top and bottom bars" : "Auto-hide top and bottom bars", () => setAuto(!document.body.classList.contains("auto"))], [document.body.classList.contains("zen") ? "Exit zen mode" : "Zen mode (hide bars)", () => setZen(!document.body.classList.contains("zen"))]]); });
+$("#bareall").onclick = bareAll; $("#fs").onclick = toggleFs; $("#zen").onclick = () => setZen(true);
 
 // "loft": mismatched sizes scattered like different monitors on a wall, not an even grid
 const LOFT = { 1: [[.18, .1, .64, .78]], 2: [[.04, .1, .56, .76], [.64, .2, .32, .5]],

@@ -85,6 +85,7 @@ ipcMain.handle("tile:forget", async (_e, id) => {           // wipe one tile's c
   const s = session.fromPartition(`persist:tile-${id}`);
   await s.clearStorageData(); await s.clearCache(); return true;
 });
+ipcMain.handle("app:fullscreen", (e) => { const w = BrowserWindow.fromWebContents(e.sender); if (!w || w !== mainWin) return false; w.setFullScreen(!w.isFullScreen()); return w.isFullScreen(); });   // whole-display fullscreen for the app window itself
 ipcMain.handle("displays:list", () => screen.getAllDisplays().map((d) => ({ id: d.id, w: d.bounds.width, h: d.bounds.height, primary: d.id === screen.getPrimaryDisplay().id })));
 ipcMain.handle("tile:detach", (_e, id, displayId) => {
   const t = cleanTiles(loadTiles()).find((x) => x.id === id), d = displayById(Number(displayId));

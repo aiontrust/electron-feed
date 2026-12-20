@@ -39,6 +39,11 @@ Any window can drop its title bar and nav bar and become just the picture inside
 - **Layouts:** `▤ Wall` hangs screens in tidy aligned rows with a small even gap (the multi-screen wall look). `▦ Loft` scatters them at mixed sizes. An even grid is in the right-click menu.
 - **Colors:** warm dark with an amber accent, no blue.
 
+## Maximize and full screen
+
+- **Maximize (▢ or double-click)** fills the Electron Feed desk only. It never takes over the display. Double-click again to restore. Names stay on the taskbar, not on the frames.
+- **Full screen (`⛶` on the top bar, or the desk right-click menu)** makes the whole app fill the display. `Esc` leaves it.
+
 ## Package a .deb
 ```bash
 npm run dist                       # outputs ./dist/*.deb and an AppImage

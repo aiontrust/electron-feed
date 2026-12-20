@@ -85,6 +85,17 @@ module.exports = (win, { detached }) => {
           await ev(`${w0}.dispatchEvent(new MouseEvent("contextmenu",{bubbles:true,cancelable:true,clientX:300,clientY:200}))`); await wait(150);
           await ev(`[...document.querySelectorAll("#menu button")].find(b=>b.textContent==="Frame: TV").click()`); await wait(200);
 
+          // --- maximize stays inside the app and keeps a name badge ---
+          await ev(`${w0}.dispatchEvent(new MouseEvent("contextmenu",{bubbles:true,cancelable:true,clientX:300,clientY:200}))`); await wait(150);
+          await ev(`[...document.querySelectorAll("#menu button")].find(b=>b.textContent==="Maximize").click()`); await wait(300);
+          out.maxInApp = await ev(`(()=>{const w=${w0},r=w.getBoundingClientRect(),d=document.querySelector("#desk").getBoundingClientRect();
+            return {fillsDesk:Math.abs(r.width-d.width)<2&&Math.abs(r.height-d.height)<2, insideWindow:r.right<=innerWidth+1&&r.bottom<=innerHeight+1, noBadge:!w.querySelector(".badge")}})()`);
+          out.appFullscreen = { before: win.isFullScreen(), returned: await ev(`window.feed.toggleFullscreen()`) }; await wait(500);
+          out.appFullscreen.during = win.isFullScreen();
+          await ev(`window.feed.toggleFullscreen()`); await wait(500); out.appFullscreen.after = win.isFullScreen();
+          await ev(`${w0}.dispatchEvent(new MouseEvent("contextmenu",{bubbles:true,cancelable:true,clientX:300,clientY:200}))`); await wait(150);
+          await ev(`[...document.querySelectorAll("#menu button")].find(b=>b.textContent==="Restore size").click()`); await wait(300);
+
           // --- send tile "a" to a monitor ---
           await ev(`document.querySelectorAll('.win')[0].querySelector('button[title="Send to a monitor"]').click()`);
           await wait(500);
@@ -105,7 +116,7 @@ module.exports = (win, { detached }) => {
             const lastWin = `document.querySelectorAll('.win')[document.querySelectorAll('.win').length-1]`;
             const count = async () => ({ desktopWins: await ev(`document.querySelectorAll(".win").length`), osWindows: BrowserWindow.getAllWindows().length, detachedMain: detached.size });
             // a) return via the button in the detached window
-            await ev(`document.querySelector("#back").click()`, d.win); await wait(2500);
+            await ev(`setTimeout(()=>document.querySelector("#back").click(),0)`, d.win); await wait(2500);
             out.afterReturn = await count(); out.savedAfterReturn = tilesFile().map((t) => [t.name, t.display]);
 
             // b) WINDOWED mode: normal framed window, not fullscreen
@@ -116,7 +127,7 @@ module.exports = (win, { detached }) => {
             out.windowed = w ? { bodyClasses: await ev(`[...document.body.classList].join(" ")`, w.win), fullscreen: w.win.isFullScreen(), bounds: w.win.getBounds(), savedFull: tilesFile().find((t) => t.display != null)?.full } : null;
             // moving it is remembered
             if (w) { w.win.setBounds({ x: 120, y: 90, width: 700, height: 500 }); await wait(1200); out.windowedRemembered = tilesFile().find((t) => t.display != null)?.wb; }
-            await ev(`document.querySelector("#back").click()`, w.win); await wait(2500);
+            await ev(`setTimeout(()=>document.querySelector("#back").click(),0)`, w.win); await wait(2500);
             out.afterWindowedReturn = await count();
 
             // c) UNPLUG: simulate the OS announcing that the display is gone while a full-screen tile is on it
