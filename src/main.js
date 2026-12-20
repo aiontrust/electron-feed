@@ -16,7 +16,7 @@ function cleanTiles(raw) {
     id: String(t.id), name: String(t.name || "Tile").slice(0, 60), url: String(t.url).slice(0, 2000),
     display: t.display == null || !Number.isFinite(+t.display) ? null : +t.display,
     look: t.look === "bare" ? "bare" : "normal",                // "bare" = no title bar / controls, just a frame around the screen
-    frame: ["line", "tv", "none"].includes(t.frame) ? t.frame : "line",
+    frame: ["line", "tv", "crt", "panel", "none"].includes(t.frame) ? t.frame : "line",
     full: t.full !== false,                                   // detached as full-screen (default) or as a normal window
     wb: t.wb && ["x", "y", "w", "h"].every((k) => Number.isFinite(+t.wb[k])) ? { x: num(t.wb.x), y: num(t.wb.y), w: Math.max(300, num(t.wb.w)), h: Math.max(200, num(t.wb.h)) } : null,
     g: { x: num(t.g?.x), y: num(t.g?.y), w: num(t.g?.w), h: num(t.g?.h), min: !!t.g?.min, max: !!t.g?.max },

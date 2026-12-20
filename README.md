@@ -27,11 +27,17 @@ npm start                          # runs with --no-sandbox for development
 
 Any window can drop its title bar and nav bar and become just the picture inside a frame:
 
-- **Frames:** `line` (thin border), `tv` (bezel, glare, small green power LED, no text) or `none`.
+- **Frames:** `line` (thin border), `tv` (bezel and glare), `crt` (deep rounded bezel, bowed glass), `panel` (thin modern bezel with a chin) or `none`. New tiles start bare and cycle through CRT, panel, none, TV.
 - **Make one bare:** the `▯` button on its title bar, or right-click it. **Bare all:** the `▣ Bare` header button.
 - **Bare controls:** drag the frame to move, faint corner grip to resize, double-click to maximize, right-click for a menu (show title bar, frame style, mute, send to monitor, maximize, minimize, remove).
 - **Zen mode:** `◫ Zen` (or right-click the desk) hides the header and taskbar. `Esc` exits.
 - **Detached tiles** keep their look. A windowed bare detach has no OS frame; the frame ring is the drag handle.
+
+## Calm by default
+
+- **Auto-hide controls:** the top bar and the numbered taskbar slide away. Touch the top or bottom edge of the screen to bring them back. `⇥ Auto-hide` (or the desk right-click menu) turns this off.
+- **Layouts:** `▤ Wall` hangs screens in tidy aligned rows with a small even gap (the multi-screen wall look). `▦ Loft` scatters them at mixed sizes. An even grid is in the right-click menu.
+- **Colors:** warm dark with an amber accent, no blue.
 
 ## Package a .deb
 ```bash

@@ -1,19 +1,20 @@
-:root{color-scheme:dark;--bar:42px;--task:38px}
-html,body{margin:0;height:100%;overflow:hidden;background:#0d0f14;color:#eee;font:14px system-ui}
+:root{color-scheme:dark;--bar:42px;--task:38px;--barh:42px;--taskh:38px}
+html,body{margin:0;height:100%;overflow:hidden;background:#0b0a09;color:#eee;font:14px system-ui}
 input,select,button{background:#222;color:#eee;border:1px solid #444;border-radius:6px;padding:.3rem .6rem;font:inherit}
 button{cursor:pointer} button:hover{background:#333}
-header{position:fixed;inset:0 0 auto 0;height:var(--bar);display:flex;gap:.4rem;align-items:center;padding:0 .5rem;background:#1b1b1b;z-index:100000;box-sizing:border-box}
-#msg{color:#8bc;font-size:12px}
-#desk{position:fixed;left:0;right:0;top:var(--bar);bottom:var(--task);background:radial-gradient(circle at 30% 20%,#1a2233,#0d0f14 70%);overflow:hidden}
-#tasks{position:fixed;left:0;right:0;bottom:0;height:var(--task);display:flex;gap:4px;align-items:center;padding:0 6px;background:#1b1b1b;overflow-x:auto;z-index:100000;box-sizing:border-box}
+header{position:fixed;inset:0 0 auto 0;height:var(--barh);display:flex;gap:.4rem;align-items:center;padding:0 .5rem;background:#17140f;z-index:100000;box-sizing:border-box}
+#msg{color:#c9a67a;font-size:12px}
+#desk{position:fixed;left:0;right:0;top:var(--bar);bottom:var(--task);background:radial-gradient(circle at 30% 20%,#1c1713,#0b0a09 70%);overflow:hidden}
+#tasks{position:fixed;left:0;right:0;bottom:0;height:var(--taskh);display:flex;gap:4px;align-items:center;padding:0 6px;background:#17140f;overflow-x:auto;z-index:100000;box-sizing:border-box}
 #tasks button{max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#tasks button.on{background:#2b5cff;border-color:#2b5cff} #tasks button.min{opacity:.55}
+.tk{display:flex;flex:none;gap:0;align-items:stretch} .tk button{border-radius:0;margin:0} .tk button:first-child{border-radius:6px 0 0 6px} .tk button:last-child{border-radius:0 6px 6px 0}
+.tk .tg,.tk .mn{padding:0 8px} .tk .tg.off{color:#7fd88a} .tk.on button.nm{background:#b8742a;border-color:#b8742a} .tk.min{opacity:.55}
 .win{box-sizing:border-box;position:absolute;display:flex;flex-direction:column;background:#1a1a1a;border:1px solid #333;border-radius:8px;box-shadow:0 6px 24px #0009;overflow:hidden;min-width:300px;min-height:200px}
-.win.focus{border-color:#2b5cff;box-shadow:0 8px 32px #000c} .win.min{display:none}
-.title{display:flex;align-items:center;gap:4px;padding:3px 4px 3px 8px;background:#242424;cursor:grab;user-select:none;flex:none}
-.win.focus .title{background:#22305a} .title b{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px}
+.win.focus{border-color:#b8742a;box-shadow:0 8px 32px #000c} .win.min{display:none}
+.title{display:flex;align-items:center;gap:4px;padding:3px 4px 3px 8px;background:#211d17;cursor:grab;user-select:none;flex:none}
+.win.focus .title{background:#3a2c1a} .title b{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px}
 .title button,.nav button{padding:0 .45rem;line-height:1.5}
-.nav{display:flex;gap:4px;padding:3px;background:#1f1f1f;flex:none} .nav input{flex:1;min-width:0;padding:.15rem .5rem}
+.nav{display:flex;gap:4px;padding:3px;background:#1b1813;flex:none} .nav input{flex:1;min-width:0;padding:.15rem .5rem}
 .body{position:relative;flex:1;min-height:0;display:flex}
 webview{flex:1;width:100%;height:100%;background:#000}
 .shield{position:absolute;inset:0;z-index:5} .win.focus .shield{display:none}
@@ -21,7 +22,7 @@ body.dragging webview{pointer-events:none} body.dragging .win.focus .shield{disp
 .grip{position:absolute;right:0;bottom:0;width:18px;height:18px;cursor:nwse-resize;z-index:6;
  background:linear-gradient(135deg,transparent 55%,#667 55%,#667 65%,transparent 65%,transparent 75%,#667 75%,#667 85%,transparent 85%)}
 .win.max .grip{display:none}
-dialog{background:#1b1b1b;color:#eee;border:1px solid #444;border-radius:10px;width:min(460px,94vw)}
+dialog{background:#17140f;color:#eee;border:1px solid #444;border-radius:10px;width:min(460px,94vw)}
 dialog input,dialog select{width:100%;box-sizing:border-box;margin:.25rem 0 .6rem} dialog small{color:#999;display:block;margin-bottom:.6rem}
 .row{display:flex;gap:6px}
 #empty{position:absolute;inset:0;display:grid;place-items:center;color:#667;pointer-events:none}
@@ -33,9 +34,9 @@ body.single #stage{position:fixed;inset:0} body.single webview{position:absolute
 body.hud #hud{opacity:1;pointer-events:auto}
 .dlrow{display:flex;gap:6px;margin:.3rem 0} .dlrow .dispbtn{flex:1;text-align:left} .dlrow .winbtn{white-space:nowrap}
 /* ambient look: soft glow, scanlines and vignette, like a wall of screens in a dim room */
-body.ambient #desk{background:radial-gradient(circle at 70% 30%,#16213a,#05060a 75%)}
-body.ambient .win{box-shadow:0 0 30px 2px rgba(80,140,255,.28),0 8px 32px #000c}
-body.ambient .win.focus{box-shadow:0 0 38px 4px rgba(90,150,255,.42),0 8px 32px #000c}
+body.ambient #desk{background:radial-gradient(circle at 70% 30%,#241a10,#050403 75%)}
+body.ambient .win{box-shadow:0 0 30px 2px rgba(255,170,80,.22),0 8px 32px #000c}
+body.ambient .win.focus{box-shadow:0 0 38px 4px rgba(255,180,90,.34),0 8px 32px #000c}
 body.ambient .body::after,body.ambient.single #stage::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:4;
  background:repeating-linear-gradient(0deg,rgba(0,0,0,.13) 0 1px,transparent 1px 3px);box-shadow:inset 0 0 70px rgba(0,0,0,.5)}
 
@@ -45,18 +46,18 @@ body.zen{--bar:0px;--task:0px} body.zen header,body.zen #tasks{display:none}
 .win.bare{min-width:200px;min-height:130px}
 .win.bare .grip{opacity:.35} .win.bare .grip:hover{opacity:.9}
 .win.bare.f-line{padding:5px;background:#15171c;border:1px solid #3a3f4b;border-radius:8px}
-.win.bare.f-line.focus{border-color:#2b5cff}
+.win.bare.f-line.focus{border-color:#b8742a}
 .win.bare.f-line .body{border-radius:4px;overflow:hidden}
 .win.bare.f-tv{padding:14px 14px 28px;background:linear-gradient(160deg,#2d2f36,#121317 62%);border:1px solid #474b55;border-radius:16px;
  box-shadow:inset 0 1px 0 #ffffff22,0 10px 34px #000c}
 .win.bare.f-tv .body{border-radius:10px / 14px;overflow:hidden;box-shadow:0 0 0 2px #050505,inset 0 0 40px #000a}
 .win.bare.f-tv .body::before{content:"";position:absolute;inset:0;pointer-events:none;z-index:4;background:linear-gradient(115deg,rgba(255,255,255,.07),transparent 38%)}
 .win.bare.f-tv::after{content:"";position:absolute;right:26px;bottom:9px;width:7px;height:7px;border-radius:50%;background:#35d07f;box-shadow:0 0 8px #35d07f;pointer-events:none}
-.win.bare.f-tv.focus{border-color:#5b6a9a}
+.win.bare.f-tv.focus{border-color:#8a7350}
 .win.bare.f-none{padding:6px;background:transparent;border:0;box-shadow:none}
 .win.bare.f-none .body{overflow:hidden}
 #menu{position:fixed;z-index:200000;display:flex;flex-direction:column;min-width:170px;padding:4px;background:#1d1f24;border:1px solid #444;border-radius:8px;box-shadow:0 8px 28px #000c}
-#menu button{text-align:left;border:0;background:transparent;border-radius:5px;padding:.35rem .6rem} #menu button:hover{background:#2b3a66} #menu button.on{color:#8cf}
+#menu button{text-align:left;border:0;background:transparent;border-radius:5px;padding:.35rem .6rem} #menu button:hover{background:#4a3820} #menu button.on{color:#e0b070}
 /* same frames around a tile sent to its own window/monitor */
 body.single #ring{position:fixed;inset:0;-webkit-app-region:drag;display:none}
 body.single.bare #ring{display:block} body.single.bare #stage{z-index:2}
@@ -65,3 +66,29 @@ body.single.bare.f-tv{background:linear-gradient(160deg,#2d2f36,#121317 62%)}
 body.single.bare.f-tv #stage{inset:16px 16px 30px 16px;border-radius:10px / 14px;overflow:hidden;box-shadow:0 0 0 2px #050505}
 body.single.bare.f-tv::after{content:"";position:fixed;right:28px;bottom:10px;width:7px;height:7px;border-radius:50%;background:#35d07f;box-shadow:0 0 8px #35d07f;pointer-events:none}
 body.single.bare.f-none{background:#000}
+
+/* ---- auto-hide controls: header and taskbar slide away; touch the top or bottom edge to bring them back ---- */
+#hotTop,#hotBot{position:fixed;left:0;right:0;height:6px;z-index:99999;display:none}
+#hotTop{top:0} #hotBot{bottom:0}
+header,#tasks{transition:transform .18s ease}
+body.auto{--bar:0px;--task:0px} body.auto #hotTop,body.auto #hotBot{display:block}
+body.auto header{transform:translateY(-100%)} body.auto #tasks{transform:translateY(100%)}
+body.auto.peekTop header,body.auto.peekBot #tasks{transform:none}
+body.auto header,body.auto #tasks{box-shadow:0 0 24px #000c}
+body.zen #hotTop,body.zen #hotBot{display:none}
+
+/* ---- more kinds of monitor ---- */
+/* CRT: deep rounded plastic bezel, bowed glass */
+.win.bare.f-crt{padding:20px 22px 34px;background:linear-gradient(170deg,#3b362d,#1d1a15 70%);border:1px solid #5a5244;border-radius:26px;box-shadow:inset 0 2px 0 #ffffff1a,inset 0 -6px 14px #0008,0 12px 36px #000d}
+.win.bare.f-crt .body{border-radius:22px / 26px;overflow:hidden;box-shadow:0 0 0 3px #0a0907,inset 0 0 60px #000b}
+.win.bare.f-crt .body::before{content:"";position:absolute;inset:0;pointer-events:none;z-index:4;background:radial-gradient(ellipse at 30% 20%,rgba(255,255,255,.09),transparent 55%),radial-gradient(ellipse at center,transparent 60%,rgba(0,0,0,.45))}
+.win.bare.f-crt::after{content:"";position:absolute;right:30px;bottom:13px;width:20px;height:5px;border-radius:3px;background:repeating-linear-gradient(90deg,#0b0a08 0 2px,#2a261f 2px 4px);pointer-events:none}
+.win.bare.f-crt.focus{border-color:#8a7350}
+/* panel: thin modern bezel, small chin */
+.win.bare.f-panel{padding:5px 5px 11px;background:#0b0b0c;border:1px solid #26262a;border-radius:6px;box-shadow:0 8px 28px #000c}
+.win.bare.f-panel .body{overflow:hidden;border-radius:2px}
+.win.bare.f-panel.focus{border-color:#4a4034}
+body.single.bare.f-crt{background:linear-gradient(170deg,#3b362d,#1d1a15 70%)}
+body.single.bare.f-crt #stage{inset:22px 24px 36px 24px;border-radius:22px / 26px;overflow:hidden;box-shadow:0 0 0 3px #0a0907}
+body.single.bare.f-panel{background:#0b0b0c}
+body.single.bare.f-panel #stage{inset:6px 6px 12px 6px;overflow:hidden}

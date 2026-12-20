@@ -9,7 +9,7 @@ module.exports = (win, { detached }) => {
     res.setHeader("content-type", "text/html");
     res.end(`<title>${req.url}</title><script>document.cookie="who="+location.pathname.slice(1)+";max-age=999999"<\/script><body>page ${req.url}`);
   }).listen(phase === "restore" ? Number(process.env.FEED_PORT) : 0, "127.0.0.1", async () => {
-    const port = srv.address().port, ev = (js, w = win) => w.webContents.executeJavaScript(js);
+    const port = srv.address().port, ev = (js, w = win) => Promise.race([w.webContents.executeJavaScript(js), new Promise((_, rej) => setTimeout(() => rej(new Error("ev timeout: " + js.slice(0, 90))), 15000))]);
     const tilesFile = () => JSON.parse(fs.readFileSync(path.join(app.getPath("userData"), "tiles.json"), "utf8"));
     win.webContents.once("did-finish-load", async () => {
       const out = {};
@@ -57,6 +57,33 @@ module.exports = (win, { detached }) => {
           out.bareAllOff = await ev(`[...document.querySelectorAll(".win")].map(w=>w.classList.contains("bare"))`);
           await ev(`${w0}.querySelector('button[title^="Hide title bar"]').click()`); await wait(200);   // first window back to bare+TV for the detach tests
           out.savedLook = tilesFile().map((t) => [t.name, t.look, t.frame]);
+
+          // --- taskbar: numbered entries with per-window controls toggle and menu ---
+          out.taskbar = await ev(`[...document.querySelectorAll("#tasks .tk")].map(t=>t.querySelector(".nm").textContent)`);
+          await ev(`document.querySelectorAll("#tasks .tk .tg")[1].click()`); await wait(200);
+          out.taskToggle = await ev(`[...document.querySelectorAll(".win")].map(w=>w.classList.contains("bare"))`);
+          await ev(`document.querySelectorAll("#tasks .tk .tg")[1].click()`); await wait(200);
+          await ev(`document.querySelectorAll("#tasks .tk .mn")[0].click()`); await wait(200);
+          out.taskMenu = await ev(`[...document.querySelectorAll("#menu button")].map(b=>b.textContent).slice(0,2)`);
+          await ev(`document.body.dispatchEvent(new PointerEvent("pointerdown",{bubbles:true}))`); await wait(100);
+
+          // --- calmer look: auto-hide bars, loft layout, extra frames ---
+          out.autoHide = await ev(`({headerH:document.querySelector("header").offsetHeight, auto:document.body.classList.contains("auto"), headerShift:getComputedStyle(document.querySelector("header")).transform, deskTop:Math.round(document.querySelector("#desk").getBoundingClientRect().top), deskBottomGap:Math.round(innerHeight-document.querySelector("#desk").getBoundingClientRect().bottom)})`);
+          await ev(`document.querySelector("#hotTop").dispatchEvent(new MouseEvent("mouseenter"))`); await wait(350);
+          out.peekTop = await ev(`({peek:document.body.classList.contains("peekTop"), headerTransform:getComputedStyle(document.querySelector("header")).transform})`);
+          await ev(`document.querySelector("header").dispatchEvent(new MouseEvent("mouseleave"))`); await wait(800);
+          out.peekGone = await ev(`({gone:!document.body.classList.contains("peekTop"), headerTransform:getComputedStyle(document.querySelector("header")).transform, tasksTransform:getComputedStyle(document.querySelector("#tasks")).transform})`); await wait(300);
+          await ev(`document.querySelector("#grid").click()`); await wait(300);
+          out.loft = await ev(`[...document.querySelectorAll(".win")].map(w=>{const r=w.getBoundingClientRect();return [Math.round(r.x),Math.round(r.y),Math.round(r.width),Math.round(r.height)]})`);
+          await ev(`document.querySelector("#tile").click()`); await wait(300);
+          out.wall = await ev(`[...document.querySelectorAll(".win")].map(w=>{const r=w.getBoundingClientRect();return [Math.round(r.x),Math.round(r.y),Math.round(r.width),Math.round(r.height)]})`);
+          for (const f of ["crt", "panel"]) {
+            await ev(`${w0}.dispatchEvent(new MouseEvent("contextmenu",{bubbles:true,cancelable:true,clientX:300,clientY:200}))`); await wait(150);
+            await ev(`[...document.querySelectorAll("#menu button")].find(b=>b.textContent==="Frame: ${f === "crt" ? "CRT" : "panel"}").click()`); await wait(200);
+            (out.frames = out.frames || {})[f] = await ev(`({classes:[...${w0}.classList].filter(c=>c.startsWith("f-")), pad:getComputedStyle(${w0}).paddingBottom, radius:getComputedStyle(${w0}).borderTopLeftRadius})`);
+          }
+          await ev(`${w0}.dispatchEvent(new MouseEvent("contextmenu",{bubbles:true,cancelable:true,clientX:300,clientY:200}))`); await wait(150);
+          await ev(`[...document.querySelectorAll("#menu button")].find(b=>b.textContent==="Frame: TV").click()`); await wait(200);
 
           // --- send tile "a" to a monitor ---
           await ev(`document.querySelectorAll('.win')[0].querySelector('button[title="Send to a monitor"]').click()`);
