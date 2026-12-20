@@ -6,7 +6,7 @@ watching can't shape another's recommendations. Drag, resize, minimize, maximize
 
 - Logins live only on your machine, in per-tile Chromium partitions (`persist:tile-<id>`). The app never sees or stores passwords.
 - Layout (names, URLs, window positions) is saved to `tiles.json` in the app's user-data folder.
-- Removing a tile (✕) also wipes that tile's cookies, storage and cache.
+- Removing a tile (✕) wipes that tile's cookies, storage and cache, unless a saved layout still includes it (see Layouts).
 - **Send to monitor (⧉):** pick a screen, then **Full-screen** (covers that monitor) or **Window** (a normal resizable window with a title bar, handy with one screen).
   The tile keeps its login either way. Move the mouse to show the control strip; **Esc** or **Return to desktop** brings it back.
   Windowed tiles remember where you put them. Detached tiles reopen on the same screen at next launch.
@@ -77,6 +77,15 @@ Audio from every tile comes out of one Electron process, so OBS sees one audio s
 ## Presets and the ambient set
 
 The **+ Tile** menu has presets for public-data screens: USGS earthquakes, Windy, Blitzortung lightning, NOAA radar, NASA live, Wikipedia recent changes, Stellarium sky, AirNow, a live dolphin-sightings map (Chesapeake DolphinWatch), Reddit r/all and a world clock, plus AP and BBC News headline pages. **Add ambient set** in that dialog adds seven of them at once as bare windows and lays them out as a wall.
+
+## Layouts (recover from closing everything)
+
+`☰ Layouts` on the top bar (or the desk right-click menu) saves the windows you have open under a name and brings any earlier set back with **Restore**.
+
+- **Automatic safety copies:** the app keeps the last five itself, taken when you close the app and just before you remove a window. They show up as "Auto".
+- **Fresh start:** if the app opens with no windows and there is a saved layout, the Layouts list opens by itself so you can pick one.
+- **Restore is undoable:** the current set is saved as an Auto layout first. A restore swaps every window, including ones sent to other monitors, and brings back each one's position, frame and look.
+- **Logins:** removing a window (✕) keeps its login as long as any saved layout still includes it, so a restored window comes back signed in. Deleting that layout, or `Wipe removed logins` in the Layouts window, deletes the login for good.
 
 ## Package a .deb
 ```bash

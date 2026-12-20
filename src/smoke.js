@@ -8,13 +8,38 @@ module.exports = (win, { detached }) => {
   const srv = http.createServer((req, res) => {
     res.setHeader("content-type", "text/html");
     res.end(`<title>${req.url}</title><script>document.cookie="who="+location.pathname.slice(1)+";max-age=999999"<\/script><body>page ${req.url}`);
-  }).listen(phase === "restore" ? Number(process.env.FEED_PORT) : 0, "127.0.0.1", async () => {
+  }).listen(phase === "restore" || phase === "layouts2" ? Number(process.env.FEED_PORT) : 0, "127.0.0.1", async () => {
     const port = srv.address().port, ev = (js, w = win) => Promise.race([w.webContents.executeJavaScript(js), new Promise((_, rej) => setTimeout(() => rej(new Error("ev timeout: " + js.slice(0, 90))), 15000))]);
     const tilesFile = () => JSON.parse(fs.readFileSync(path.join(app.getPath("userData"), "tiles.json"), "utf8"));
     win.webContents.once("did-finish-load", async () => {
       const out = {};
       try {
-        if (phase === "preset") {
+        if (phase === "layouts") {
+          fs.writeFileSync("/tmp/ef-port", String(port));
+          await ev(`(window.confirm = () => true, 0)`);
+          await ev(`(async()=>{ for (const n of ["a","b"]) { document.querySelector("#add").click(); document.querySelector("#nm").value=n; document.querySelector("#url").value="http://127.0.0.1:${port}/"+n; document.querySelector("#ok").click(); document.querySelector("#dlg").close(); } })()`);
+          await wait(2500);
+          out.ids = tilesFile().map((t) => t.id);
+          out.saved = await ev(`(async()=>{ await persistNow(); document.querySelector("#lname").value="Mine"; return await window.feed.saveLayout("Mine") })()`);
+          out.removed = await ev(`(async()=>{ const r=[]; for (const p of [...wins.values()]) r.push(await window.feed.forgetTile(p.t.id)); [...wins.values()].forEach(p=>{p.task.remove();p.el.remove();}); wins.clear(); await persistNow(); return r })()`);
+          await wait(500);
+          out.afterRemoveTiles = tilesFile().length;
+          const list = await ev(`window.feed.listLayouts()`);
+          out.layouts = list.filter((x) => x.id).map((x) => [x.name, x.auto, x.count]); out.pending = (list.find((x) => x.pending !== undefined) || {}).pending;
+          const c = await session.fromPartition("persist:tile-" + out.ids[0]).cookies.get({ name: "who" }); out.cookieKeptAfterRemove = c.length > 0;
+        } else if (phase === "layouts2") {
+          await wait(2500);
+          out.pickerOpen = await ev(`document.querySelector("#ldlg").open`);
+          out.pickerRows = await ev(`[...document.querySelectorAll("#llist .lrow b")].map(b=>b.textContent)`);
+          out.noteText = await ev(`document.querySelector("#lnote").textContent`);
+          out.restoreClicked = await ev(`(async()=>{ const rows=[...document.querySelectorAll("#llist .lrow")]; const mine=rows.find(r=>r.querySelector("b").textContent==="Mine"); mine.querySelector("button").click(); return !!mine })()`);
+          await wait(4500);
+          out.winsAfterRestore = await ev(`[...document.querySelectorAll("#tasks .nm")].map(b=>b.textContent)`);
+          out.tilesFileAfter = tilesFile().map((t) => t.name);
+          const id = tilesFile()[0].id; const c = await session.fromPartition("persist:tile-" + id).cookies.get({ name: "who" }); out.cookieBackAfterRestore = c.length > 0;
+          out.stillBare = await ev(`[...document.querySelectorAll(".win")].map(w=>w.classList.contains("bare"))`);
+          const list = await ev(`window.feed.listLayouts()`); out.autosAfter = list.filter((x) => x.id && x.auto).length;
+        } else if (phase === "preset") {
           await wait(1500);
           out.presets = await ev(`[...document.querySelector("#preset").options].map(o=>o.textContent).filter(t=>t.startsWith("—")).length`);
           out.before = await ev(`document.querySelectorAll(".win").length`);

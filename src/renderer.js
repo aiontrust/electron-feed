@@ -78,7 +78,7 @@ function openTile(t) {
   const title = el("div", { className: "title" }, el("b", { textContent: t.name }), mute,
     btn("▯", "Hide title bar (frame only)", () => setLook(p, "bare")), btn("⧉", "Send to a monitor", () => sendToDisplay(p)), btn("—", "Minimize", () => minimize(p)), btn("▢", "Maximize / restore", () => toggleMax(p)),
     btn("✕", "Remove tile and forget its login", () => p.remove()));
-  p.remove = async () => { if (!confirm(`Remove "${t.name}" and delete its saved login?`)) return;
+  p.remove = async () => { if (!confirm(`Remove "${t.name}"?\n\nIts login is kept while a saved layout still includes it, so you can restore the window signed in. "Wipe removed logins" in Layouts deletes it.`)) return;
     p.task.remove(); p.el.remove(); wins.delete(t.id); renumber(); await window.feed.forgetTile(t.id); persist(true); $("#empty").hidden = wins.size > 0; };
   const shield = el("div", { className: "shield" }), grip = el("div", { className: "grip" });
   p.el = el("div", { className: "win" }, title, nav, el("div", { className: "body" }, wv, shield), grip);
@@ -141,6 +141,26 @@ function holdMute(kind, on) {
   else { const snap = holds[kind]; if (!snap) return; holds[kind] = null; wins.forEach((p) => { if (snap.has(p.t.id)) setMuted(p, snap.get(p.t.id)); }); }
 }
 const panicMute = () => { holdMute("panic", !holds.panic); $("#msg").textContent = holds.panic ? "Panic mute on: everything is silent (F10 to restore)" : ""; };
+// ---- layouts: named saves and automatic snapshots, so closing everything by accident is recoverable ----
+const when = (ts) => new Date(ts).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+async function showLayouts(note) {
+  const all = await window.feed.listLayouts(), pend = (all.find((x) => x.pending !== undefined) || {}).pending || 0, ls = all.filter((x) => x.id);
+  $("#lnote").textContent = note || "Save the windows you have open now, or bring back an earlier set. A safety copy is also kept automatically when you close the app or remove a window.";
+  $("#lwipe").hidden = !pend; $("#lwipe").textContent = `Wipe ${pend} removed login${pend === 1 ? "" : "s"}`;
+  $("#llist").replaceChildren(...(ls.length ? ls : [null]).map((l) => {
+    if (!l) return el("small", { textContent: "Nothing saved yet." });
+    const restore = el("button", { type: "button", textContent: "Restore", title: "Replace the current windows with this set (the current set is saved first)" });
+    restore.onclick = async () => { await persistNow(); await window.feed.restoreLayout(l.id); };
+    const del = el("button", { type: "button", textContent: "✕", title: "Delete this saved layout" }); del.onclick = async () => { await window.feed.deleteLayout(l.id); showLayouts(); };
+    return el("div", { className: "lrow" }, el("div", { className: "linfo", title: l.names.join(", ") }, el("b", { textContent: (l.auto ? "Auto · " : "") + l.name }), el("small", { textContent: `${when(l.ts)} · ${l.count} window${l.count === 1 ? "" : "s"}: ${l.names.slice(0, 4).join(", ")}${l.count > 4 ? "…" : ""}` })), restore, del);
+  }));
+  if (!$("#ldlg").open) $("#ldlg").showModal();
+}
+const persistNow = () => window.feed.saveTiles([...[...wins.values()].map((p) => p.t), ...detachedTiles.values()]);
+$("#layouts").onclick = () => showLayouts();
+$("#lsave").onclick = async () => { await persistNow(); await window.feed.saveLayout($("#lname").value); $("#lname").value = ""; showLayouts(); };
+$("#lwipe").onclick = async () => { if (confirm("Delete the saved logins of windows you removed? Layouts that include them will bring them back signed out.")) { await window.feed.wipeRemoved(); showLayouts(); } };
+
 // feed the on-air panel (a separate window) and obey its buttons
 setInterval(() => { let n = 0; window.feed.sendOnAir({ panic: !!holds.panic, obs: document.body.classList.contains("obs"),
   tiles: [...wins.values()].map((p) => { const ok = p.isReady(); return { id: p.t.id, n: ++n, name: String(p.t.name).slice(0, 40), muted: ok ? p.wv.isAudioMuted() : false, audible: ok ? p.wv.isCurrentlyAudible() : false }; }) }); }, 700);
@@ -162,7 +182,7 @@ addEventListener("pointerdown", (e) => { if (!e.target.closest("#menu")) closeMe
 addEventListener("keydown", (e) => { if (e.key === "F9") { e.preventDefault(); setObs(!obsOn()); return; } if (e.key === "F10") { e.preventDefault(); panicMute(); return; } if (e.key === "Escape" && obsOn()) { setObs(false); return; } if (e.key === "Escape") { closeMenu(); if (document.body.classList.contains("fs")) toggleFs(); if (document.body.classList.contains("zen")) setZen(false); } });
 $("#desk").addEventListener("contextmenu", (e) => { if (e.target !== $("#desk")) return; e.preventDefault();
   menu(e, [["Add tile…", () => $("#add").click()], ["Wall layout", () => arrange("wall")], ["Loft layout (scattered)", () => arrange("loft")], ["Even grid", () => arrange("tile")], ["Cascade windows", () => arrange("cascade")],
-    ["Hide / show all title bars", bareAll], ["On-air panel (what is audible)", () => window.feed.openOnAir()], [holds.panic ? "Panic mute: restore sound (F10)" : "Panic mute everything (F10)", panicMute],
+    ["Hide / show all title bars", bareAll], ["Layouts: save or restore windows…", () => showLayouts()], ["On-air panel (what is audible)", () => window.feed.openOnAir()], [holds.panic ? "Panic mute: restore sound (F10)" : "Panic mute everything (F10)", panicMute],
     ...(obsOn() ? [["Leave OBS mode", () => setObs(false)]] : [["OBS mode 1280×720", () => setObs(true, OBS_SIZES["1280×720"])], ["OBS mode 1920×1080", () => setObs(true, OBS_SIZES["1920×1080"])], ["OBS mode 1920×1080, green backdrop", () => setObs(true, OBS_SIZES["1920×1080"], "green")]]), [document.body.classList.contains("fs") ? "Leave full screen" : "Full screen (whole display)", toggleFs], [document.body.classList.contains("auto") ? "Always show top and bottom bars" : "Auto-hide top and bottom bars", () => setAuto(!document.body.classList.contains("auto"))], [document.body.classList.contains("zen") ? "Exit zen mode" : "Zen mode (hide bars)", () => setZen(!document.body.classList.contains("zen"))]]); });
 $("#onair").onclick = () => window.feed.openOnAir(); $("#obs").onclick = () => setObs(!obsOn()); $("#bareall").onclick = bareAll; $("#fs").onclick = toggleFs; $("#zen").onclick = () => setZen(true);
 
@@ -211,4 +231,5 @@ $("#ambient").onclick = () => { const on = document.body.classList.toggle("ambie
 try { if (localStorage.ambient === "1") document.body.classList.add("ambient"); } catch {}
 (async () => { tiles = await window.feed.loadTiles();
   tiles.forEach((t) => { if (t.detached) detachedTiles.set(t.id, t); else { t.display = null; openTile(t); } });
-  $("#empty").hidden = wins.size > 0 || detachedTiles.size > 0; })();
+  $("#empty").hidden = wins.size > 0 || detachedTiles.size > 0;
+  if (!wins.size && !detachedTiles.size) { const ls = (await window.feed.listLayouts()).filter((x) => x.id); if (ls.length) showLayouts("No windows are open. Pick a saved layout to bring them back, or close this and start fresh."); } })();

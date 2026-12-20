@@ -24,10 +24,50 @@ function cleanTiles(raw) {
 }
 const writeTiles = (list) => fs.writeFileSync(TILES(), JSON.stringify(cleanTiles(list), null, 2), { mode: 0o600 });
 
+// ---- saved layouts: named saves plus automatic snapshots (last 5), so closing everything by accident is recoverable ----
+const LAYOUTS = () => path.join(app.getPath("userData"), "layouts.json");
+function readL() {
+  try { const j = JSON.parse(fs.readFileSync(LAYOUTS(), "utf8"));
+    return { layouts: (Array.isArray(j.layouts) ? j.layouts : []).filter((l) => l && ID_RE.test(String(l.id))).slice(0, 60).map((l) => ({ id: String(l.id), name: String(l.name || "Layout").slice(0, 60), ts: +l.ts || 0, auto: !!l.auto, tiles: cleanTiles(l.tiles) })),
+             pending: (Array.isArray(j.pending) ? j.pending : []).filter((i) => ID_RE.test(String(i))).slice(0, 200) };
+  } catch { return { layouts: [], pending: [] }; }
+}
+const writeL = (d) => fs.writeFileSync(LAYOUTS(), JSON.stringify(d, null, 2), { mode: 0o600 });
+async function wipe(id) { const s = session.fromPartition(`persist:tile-${id}`); await s.clearStorageData(); await s.clearCache(); }
+function snapshot(name, auto) {
+  const tiles = cleanTiles(loadTiles()); if (!tiles.length) return null;
+  const d = readL();
+  if (auto) { const last = d.layouts.filter((l) => l.auto).sort((a, b) => b.ts - a.ts)[0]; if (last && JSON.stringify(last.tiles) === JSON.stringify(tiles)) return last.id; }
+  const l = { id: require("node:crypto").randomBytes(6).toString("hex"), name: String(name).slice(0, 60), ts: Date.now(), auto: !!auto, tiles }; d.layouts.push(l);
+  d.layouts.filter((x) => x.auto).sort((a, b) => b.ts - a.ts).slice(5).forEach((x) => d.layouts.splice(d.layouts.indexOf(x), 1));
+  writeL(d); return l.id;
+}
+async function gcLogins() {                                  // wipe logins of removed windows once no saved layout and no open window uses them
+  const d = readL(), used = new Set(d.layouts.flatMap((l) => l.tiles.map((t) => t.id))), cur = new Set(cleanTiles(loadTiles()).map((t) => t.id)), keep = [];
+  for (const id of d.pending) { if (used.has(id) || cur.has(id)) keep.push(id); else await wipe(id); }
+  d.pending = keep; writeL(d);
+}
+const fromMain = (e) => mainWin && !mainWin.isDestroyed() && e.sender === mainWin.webContents;
+ipcMain.handle("layouts:list", (e) => { if (!fromMain(e)) return []; const d = readL();
+  return d.layouts.sort((a, b) => b.ts - a.ts).map((l) => ({ id: l.id, name: l.name, ts: l.ts, auto: l.auto, count: l.tiles.length, names: l.tiles.map((t) => t.name).slice(0, 12) })).concat([{ pending: d.pending.length }]); });
+ipcMain.handle("layouts:save", (e, name) => { if (!fromMain(e)) return false; return !!snapshot(String(name || "").trim() || "Saved layout", false); });
+ipcMain.handle("layouts:delete", async (e, id) => { if (!fromMain(e) || !ID_RE.test(String(id))) return false; const d = readL(); d.layouts = d.layouts.filter((l) => l.id !== id); writeL(d); await gcLogins(); return true; });
+ipcMain.handle("layouts:wipe", async (e) => { if (!fromMain(e)) return 0; const d = readL(), cur = new Set(cleanTiles(loadTiles()).map((t) => t.id)); let n = 0;
+  for (const id of d.pending) if (!cur.has(id)) { await wipe(id); n++; } d.pending = d.pending.filter((id) => cur.has(id)); writeL(d); return n; });
+ipcMain.handle("layouts:restore", (e, id) => {          // swap every window for a saved layout (the current set is snapshotted first, so this can be undone)
+  if (!fromMain(e) || !ID_RE.test(String(id))) return false;
+  const l = readL().layouts.find((x) => x.id === id); if (!l) return false;
+  snapshot("Before restoring a layout", true);
+  swapping = true; for (const d of [...detached.values()]) d.win.close();
+  writeTiles(l.tiles); restored = false;
+  mainWin.webContents.once("did-finish-load", () => { setTimeout(() => { swapping = false; }, 1500); });
+  mainWin.webContents.reload(); return true;
+});
+
 // ---- tiles sent to their own monitor: id -> { win, url, display } ----
 const detached = new Map();
-let mainWin = null, restored = false, quitting = false;
-app.on("before-quit", () => { quitting = true; });
+let mainWin = null, restored = false, quitting = false, swapping = false;
+app.on("before-quit", () => { if (!quitting) { try { snapshot("When the app closed", true); } catch {} } quitting = true; });
 const displayById = (id) => screen.getAllDisplays().find((d) => d.id === id);
 
 function guardWebviews(win) {
@@ -66,7 +106,7 @@ function createDetached(t, display) {
   }
   win.on("closed", () => {       // closed any way (Esc, Alt+F4, return button, monitor unplugged): the tile goes back to the desktop
     const d = detached.get(t.id); detached.delete(t.id);
-    if (!quitting && mainWin && !mainWin.isDestroyed()) mainWin.webContents.send("tile:returned", { id: t.id, url: d?.url || t.url, wb: d?.wb || null });
+    if (!quitting && !swapping && mainWin && !mainWin.isDestroyed()) mainWin.webContents.send("tile:returned", { id: t.id, url: d?.url || t.url, wb: d?.wb || null });
   });
 }
 function restoreDetached() {
@@ -76,14 +116,17 @@ function restoreDetached() {
 
 ipcMain.handle("tiles:load", () => { restoreDetached(); return cleanTiles(loadTiles()).map((t) => ({ ...t, detached: detached.has(t.id) })); });
 ipcMain.handle("tiles:save", (_e, raw) => {
+  if (swapping) return false;
   const list = cleanTiles(raw).map((t) => detached.has(t.id) ? { ...t, url: detached.get(t.id).url, display: detached.get(t.id).display, full: detached.get(t.id).full, wb: detached.get(t.id).wb } : t);  // main is the source of truth for detached tiles
   writeTiles(list); return true;
 });
-ipcMain.handle("tile:forget", async (_e, id) => {           // wipe one tile's cookies/logins/cache
+ipcMain.handle("tile:forget", async (_e, id) => {           // remove a tile. Its login is wiped unless a saved layout still uses it (then it waits, so a layout restore comes back signed in)
   if (!ID_RE.test(String(id))) return false;
+  snapshot("Before removing a window", true);
   detached.get(id)?.win.close();
-  const s = session.fromPartition(`persist:tile-${id}`);
-  await s.clearStorageData(); await s.clearCache(); return true;
+  const d = readL();
+  if (d.layouts.some((l) => l.tiles.some((t) => t.id === id))) { if (!d.pending.includes(id)) d.pending.push(id); writeL(d); return "kept"; }
+  await wipe(id); return "wiped";
 });
 ipcMain.handle("app:fullscreen", (e) => { const w = BrowserWindow.fromWebContents(e.sender); if (!w || w !== mainWin) return false; w.setFullScreen(!w.isFullScreen()); return w.isFullScreen(); });   // whole-display fullscreen for the app window itself
 // On-air panel: a small always-on-top window that shows which tiles are audible and lets you mute them.
@@ -147,6 +190,7 @@ app.on("web-contents-created", (_e, wc) => {
   }
 });
 
+app.whenReady().then(() => { gcLogins().catch(() => {}); });
 function createWindow() {
   mainWin = new BrowserWindow({ width: 1440, height: 900, backgroundColor: "#0d0f14", title: "Electron Feed", webPreferences: shellPrefs() });
   mainWin.removeMenu(); guardWebviews(mainWin);
