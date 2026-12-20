@@ -30,6 +30,34 @@ module.exports = (win, { detached }) => {
           out.cookies = {}; for (const p of parts) out.cookies[p] = (await session.fromPartition(p).cookies.get({})).map((c) => `${c.name}=${c.value}`);
           out.isolated = parts[0] !== parts[1];
 
+          // --- bare ("headless") windows ---
+          const w0 = `document.querySelectorAll('.win')[0]`;
+          const sendMouse = async (type, x, y) => win.webContents.sendInputEvent({ type, x, y, button: "left", clickCount: 1 });
+          await ev(`${w0}.querySelector('button[title^="Hide title bar"]').click()`); await wait(300);
+          out.bare = await ev(`(()=>{const w=${w0},r=w.getBoundingClientRect(),b=w.querySelector('.body').getBoundingClientRect(),v=w.querySelector('webview').getBoundingClientRect();
+            return {classes:[...w.classList].filter(c=>/bare|f-/.test(c)), titleDisplay:getComputedStyle(w.querySelector('.title')).display, navDisplay:getComputedStyle(w.querySelector('.nav')).display,
+                    frameInset:[Math.round(b.x-r.x),Math.round(b.y-r.y)], webviewFillsBody:Math.abs(v.width-b.width)<2&&Math.abs(v.height-b.height)<2}})()`);
+          const rc = await ev(`(()=>{const r=${w0}.getBoundingClientRect();return [r.x,r.y,r.width,r.height]})()`);
+          await sendMouse("mouseDown", Math.round(rc[0] + rc[2] / 2), Math.round(rc[1] + 3));
+          await sendMouse("mouseMove", Math.round(rc[0] + rc[2] / 2) + 170, Math.round(rc[1] + 3) + 110); await wait(100);
+          await sendMouse("mouseUp", Math.round(rc[0] + rc[2] / 2) + 170, Math.round(rc[1] + 3) + 110); await wait(400);
+          out.bareDragByFrame = { from: [rc[0], rc[1]], to: await ev(`(()=>{const r=${w0}.getBoundingClientRect();return [r.x,r.y]})()`) };
+          await ev(`${w0}.dispatchEvent(new MouseEvent("contextmenu",{bubbles:true,cancelable:true,clientX:400,clientY:300}))`); await wait(200);
+          out.menuItems = await ev(`[...document.querySelectorAll("#menu button")].map(b=>b.textContent)`);
+          await ev(`[...document.querySelectorAll("#menu button")].find(b=>b.textContent==="Frame: TV").click()`); await wait(200);
+          out.tvFrame = await ev(`({classes:[...${w0}.classList].filter(c=>c.startsWith("f-")), led:getComputedStyle(${w0},"::after").content, bezelPad:getComputedStyle(${w0}).paddingBottom})`);
+          out.menuClosed = await ev(`!document.querySelector("#menu")`);
+          await ev(`document.querySelector("#zen").click()`); await wait(300);
+          out.zen = await ev(`({header:getComputedStyle(document.querySelector("header")).display, tasks:getComputedStyle(document.querySelector("#tasks")).display, deskTop:Math.round(document.querySelector("#desk").getBoundingClientRect().top), deskBottomGap:Math.round(innerHeight-document.querySelector("#desk").getBoundingClientRect().bottom)})`);
+          await ev(`dispatchEvent(new KeyboardEvent("keydown",{key:"Escape"}))`); await wait(300);
+          out.zenExitedByEsc = await ev(`!document.body.classList.contains("zen")`);
+          await ev(`document.querySelector("#bareall").click()`); await wait(200);
+          out.bareAllOn = await ev(`[...document.querySelectorAll(".win")].map(w=>w.classList.contains("bare"))`);
+          await ev(`document.querySelector("#bareall").click()`); await wait(200);
+          out.bareAllOff = await ev(`[...document.querySelectorAll(".win")].map(w=>w.classList.contains("bare"))`);
+          await ev(`${w0}.querySelector('button[title^="Hide title bar"]').click()`); await wait(200);   // first window back to bare+TV for the detach tests
+          out.savedLook = tilesFile().map((t) => [t.name, t.look, t.frame]);
+
           // --- send tile "a" to a monitor ---
           await ev(`document.querySelectorAll('.win')[0].querySelector('button[title="Send to a monitor"]').click()`);
           await wait(500);
@@ -42,7 +70,7 @@ module.exports = (win, { detached }) => {
             out.detachedUrl = path.basename(d.win.webContents.getURL().split("?")[0]);
             out.detachedPartition = await ev(`document.querySelector("webview").getAttribute("partition")`, d.win);
             out.detachedText = await ev(`document.querySelector("webview").executeJavaScript("document.body.innerText")`, d.win);
-            out.detachedFullscreen = d.win.isFullScreen();
+            out.detachedFullscreen = d.win.isFullScreen(); out.detachedBodyClasses = await ev(`[...document.body.classList].join(" ")`, d.win);
             out.savedDisplay = tilesFile().map((t) => [t.name, t.display != null]);
             out.sameSessionKept = (await session.fromPartition(out.detachedPartition).cookies.get({})).map((c) => c.value);
           }
@@ -57,7 +85,8 @@ module.exports = (win, { detached }) => {
             await ev(`${lastWin}.querySelector('button[title="Send to a monitor"]').click()`); await wait(400);
             out.windowButtons = await ev(`document.querySelectorAll("#dlist .winbtn").length`);
             await ev(`document.querySelector("#dlist .winbtn").click()`); await wait(3000);
-            out.windowed = w ? { fullscreen: w.win.isFullScreen(), bounds: w.win.getBounds(), savedFull: tilesFile().find((t) => t.display != null)?.full } : null;
+            const w = [...detached.values()][0];
+            out.windowed = w ? { bodyClasses: await ev(`[...document.body.classList].join(" ")`, w.win), fullscreen: w.win.isFullScreen(), bounds: w.win.getBounds(), savedFull: tilesFile().find((t) => t.display != null)?.full } : null;
             // moving it is remembered
             if (w) { w.win.setBounds({ x: 120, y: 90, width: 700, height: 500 }); await wait(1200); out.windowedRemembered = tilesFile().find((t) => t.display != null)?.wb; }
             await ev(`document.querySelector("#back").click()`, w.win); await wait(2500);

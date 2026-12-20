@@ -15,6 +15,8 @@ function cleanTiles(raw) {
   return raw.slice(0, 30).filter((t) => t && ID_RE.test(String(t.id)) && isHttp(String(t.url))).map((t) => ({
     id: String(t.id), name: String(t.name || "Tile").slice(0, 60), url: String(t.url).slice(0, 2000),
     display: t.display == null || !Number.isFinite(+t.display) ? null : +t.display,
+    look: t.look === "bare" ? "bare" : "normal",                // "bare" = no title bar / controls, just a frame around the screen
+    frame: ["line", "tv", "none"].includes(t.frame) ? t.frame : "line",
     full: t.full !== false,                                   // detached as full-screen (default) or as a normal window
     wb: t.wb && ["x", "y", "w", "h"].every((k) => Number.isFinite(+t.wb[k])) ? { x: num(t.wb.x), y: num(t.wb.y), w: Math.max(300, num(t.wb.w)), h: Math.max(200, num(t.wb.h)) } : null,
     g: { x: num(t.g?.x), y: num(t.g?.y), w: num(t.g?.w), h: num(t.g?.h), min: !!t.g?.min, max: !!t.g?.max },
@@ -47,7 +49,7 @@ function createDetached(t, display) {
     const inside = wb && wb.x < a.x + a.width - 50 && wb.x + wb.w > a.x + 50 && wb.y < a.y + a.height - 50 && wb.y + wb.h > a.y + 30;
     const w = Math.min(960, a.width - 80), h = Math.min(600, a.height - 80);
     o = inside ? { x: wb.x, y: wb.y, width: wb.w, height: wb.h } : { x: Math.round(a.x + (a.width - w) / 2), y: Math.round(a.y + (a.height - h) / 2), width: w, height: h };
-    o.frame = true;
+    o.frame = t.look !== "bare";                               // bare windows have no OS title bar either
   }
   const win = new BrowserWindow({ ...o, backgroundColor: "#000", title: t.name, webPreferences: shellPrefs() });
   win.removeMenu(); guardWebviews(win);

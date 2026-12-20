@@ -38,3 +38,30 @@ body.ambient .win{box-shadow:0 0 30px 2px rgba(80,140,255,.28),0 8px 32px #000c}
 body.ambient .win.focus{box-shadow:0 0 38px 4px rgba(90,150,255,.42),0 8px 32px #000c}
 body.ambient .body::after,body.ambient.single #stage::after{content:"";position:absolute;inset:0;pointer-events:none;z-index:4;
  background:repeating-linear-gradient(0deg,rgba(0,0,0,.13) 0 1px,transparent 1px 3px);box-shadow:inset 0 0 70px rgba(0,0,0,.5)}
+
+/* ---- bare ("headless") windows: no title bar, nav or labels; just the screen inside a frame ---- */
+body.zen{--bar:0px;--task:0px} body.zen header,body.zen #tasks{display:none}
+.win.bare .title,.win.bare .nav{display:none}
+.win.bare{min-width:200px;min-height:130px}
+.win.bare .grip{opacity:.35} .win.bare .grip:hover{opacity:.9}
+.win.bare.f-line{padding:5px;background:#15171c;border:1px solid #3a3f4b;border-radius:8px}
+.win.bare.f-line.focus{border-color:#2b5cff}
+.win.bare.f-line .body{border-radius:4px;overflow:hidden}
+.win.bare.f-tv{padding:14px 14px 28px;background:linear-gradient(160deg,#2d2f36,#121317 62%);border:1px solid #474b55;border-radius:16px;
+ box-shadow:inset 0 1px 0 #ffffff22,0 10px 34px #000c}
+.win.bare.f-tv .body{border-radius:10px / 14px;overflow:hidden;box-shadow:0 0 0 2px #050505,inset 0 0 40px #000a}
+.win.bare.f-tv .body::before{content:"";position:absolute;inset:0;pointer-events:none;z-index:4;background:linear-gradient(115deg,rgba(255,255,255,.07),transparent 38%)}
+.win.bare.f-tv::after{content:"";position:absolute;right:26px;bottom:9px;width:7px;height:7px;border-radius:50%;background:#35d07f;box-shadow:0 0 8px #35d07f;pointer-events:none}
+.win.bare.f-tv.focus{border-color:#5b6a9a}
+.win.bare.f-none{padding:6px;background:transparent;border:0;box-shadow:none}
+.win.bare.f-none .body{overflow:hidden}
+#menu{position:fixed;z-index:200000;display:flex;flex-direction:column;min-width:170px;padding:4px;background:#1d1f24;border:1px solid #444;border-radius:8px;box-shadow:0 8px 28px #000c}
+#menu button{text-align:left;border:0;background:transparent;border-radius:5px;padding:.35rem .6rem} #menu button:hover{background:#2b3a66} #menu button.on{color:#8cf}
+/* same frames around a tile sent to its own window/monitor */
+body.single #ring{position:fixed;inset:0;-webkit-app-region:drag;display:none}
+body.single.bare #ring{display:block} body.single.bare #stage{z-index:2}
+body.single.bare.f-line{background:#15171c} body.single.bare.f-line #stage{inset:6px;border-radius:4px;overflow:hidden;outline:1px solid #3a3f4b}
+body.single.bare.f-tv{background:linear-gradient(160deg,#2d2f36,#121317 62%)}
+body.single.bare.f-tv #stage{inset:16px 16px 30px 16px;border-radius:10px / 14px;overflow:hidden;box-shadow:0 0 0 2px #050505}
+body.single.bare.f-tv::after{content:"";position:fixed;right:28px;bottom:10px;width:7px;height:7px;border-radius:50%;background:#35d07f;box-shadow:0 0 8px #35d07f;pointer-events:none}
+body.single.bare.f-none{background:#000}

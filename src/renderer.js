@@ -17,10 +17,12 @@ function apply(p) {
   if (g.max) Object.assign(w.style, { left: 0, top: 0, width: d.width + "px", height: d.height + "px" });
   else Object.assign(w.style, { left: g.x + "px", top: g.y + "px", width: g.w + "px", height: g.h + "px" });
   w.style.zIndex = p.z; w.classList.toggle("max", !!g.max); w.classList.toggle("min", !!g.min);
+  w.classList.toggle("bare", p.t.look === "bare"); ["line", "tv", "none"].forEach((f) => w.classList.toggle("f-" + f, p.t.frame === f));
   p.task.classList.toggle("min", !!g.min); p.task.classList.toggle("on", focused === p && !g.min);
 }
 function focus(p) { p.t.g.min = false; focused = p; p.z = ++Z; wins.forEach((q) => { q.el.classList.toggle("focus", q === p); apply(q); }); persist(); }
-function constrain(p) { const d = desk(), g = p.t.g; g.w = clamp(g.w, 300, Math.max(300, d.width)); g.h = clamp(g.h, 200, Math.max(200, d.height));
+function constrain(p) { const d = desk(), g = p.t.g, mw = p.t.look === "bare" ? 200 : 300, mh = p.t.look === "bare" ? 130 : 200;
+  g.w = clamp(g.w, mw, Math.max(mw, d.width)); g.h = clamp(g.h, mh, Math.max(mh, d.height));
   g.x = clamp(g.x, -g.w + 80, Math.max(0, d.width - 80)); g.y = clamp(g.y, 0, Math.max(0, d.height - 30)); }
 function dragStart(p, e, mode) {
   if (e.button !== 0 || (e.target.closest("button") && mode === "move")) return;
@@ -44,6 +46,7 @@ let timer; function persist(now) { clearTimeout(timer); timer = setTimeout(() =>
 function openTile(t) {
   const n = wins.size, d = desk();
   if (!t.g || !t.g.w) t.g = { x: 24 + (n % 8) * 34, y: 16 + (n % 8) * 30, w: Math.min(620, d.width - 40), h: Math.min(440, d.height - 30), min: false, max: false };
+  t.look = t.look === "bare" ? "bare" : "normal"; if (!["line", "tv", "none"].includes(t.frame)) t.frame = "line";
   const p = { t, z: ++Z };
   const wv = document.createElement("webview");
   wv.setAttribute("partition", `persist:tile-${t.id}`); wv.setAttribute("src", t.url);
@@ -54,9 +57,10 @@ function openTile(t) {
   urlBox.onkeydown = (e) => { if (e.key === "Enter") { const u = normUrl(urlBox.value); if (u) wv.loadURL(u); } };
   const mute = btn("🔊", "Mute / unmute this tile", () => { if (!ready) return; const m = !wv.isAudioMuted(); wv.setAudioMuted(m); mute.textContent = m ? "🔇" : "🔊"; }); p.mute = mute; p.wv = wv; p.isReady = () => ready;
   const title = el("div", { className: "title" }, el("b", { textContent: t.name }), mute,
-    btn("⧉", "Send to a monitor", () => sendToDisplay(p)), btn("—", "Minimize", () => minimize(p)), btn("▢", "Maximize / restore", () => toggleMax(p)),
-    btn("✕", "Remove tile and forget its login", async () => { if (!confirm(`Remove "${t.name}" and delete its saved login?`)) return;
-      p.task.remove(); p.el.remove(); wins.delete(t.id); await window.feed.forgetTile(t.id); persist(true); $("#empty").hidden = wins.size > 0; }));
+    btn("▯", "Hide title bar (frame only)", () => setLook(p, "bare")), btn("⧉", "Send to a monitor", () => sendToDisplay(p)), btn("—", "Minimize", () => minimize(p)), btn("▢", "Maximize / restore", () => toggleMax(p)),
+    btn("✕", "Remove tile and forget its login", () => p.remove()));
+  p.remove = async () => { if (!confirm(`Remove "${t.name}" and delete its saved login?`)) return;
+    p.task.remove(); p.el.remove(); wins.delete(t.id); await window.feed.forgetTile(t.id); persist(true); $("#empty").hidden = wins.size > 0; };
   const shield = el("div", { className: "shield" }), grip = el("div", { className: "grip" });
   p.el = el("div", { className: "win" }, title, nav, el("div", { className: "body" }, wv, shield), grip);
   p.task = el("button", { textContent: t.name, title: t.name }); p.task.onclick = () => { if (focused === p && !t.g.min) minimize(p); else focus(p); };
@@ -66,6 +70,10 @@ function openTile(t) {
   title.addEventListener("pointerdown", (e) => dragStart(p, e, "move")); grip.addEventListener("pointerdown", (e) => dragStart(p, e, "size"));
   title.addEventListener("dblclick", (e) => { if (!e.target.closest("button")) toggleMax(p); });
   p.el.addEventListener("pointerdown", () => { if (focused !== p) focus(p); }, true);
+  // bare windows: the frame is the handle (drag it, double-click to maximize, right-click for the menu)
+  p.el.addEventListener("pointerdown", (e) => { if (p.t.look === "bare" && e.target === p.el) dragStart(p, e, "move"); });
+  p.el.addEventListener("dblclick", (e) => { if (p.t.look === "bare" && e.target === p.el) toggleMax(p); });
+  p.el.addEventListener("contextmenu", (e) => { if (p.t.look === "bare" && e.target === p.el) { e.preventDefault(); focus(p); winMenu(e, p); } });
   constrain(p); apply(p); focus(p); return p;
 }
 
@@ -84,6 +92,30 @@ async function sendToDisplay(p) {
   $("#ddlg").showModal();
 }
 window.feed.onReturned(({ id, url, wb }) => { const t = detachedTiles.get(id); if (!t) return; detachedTiles.delete(id); t.url = url; t.display = null; if (wb) t.wb = wb; openTile(t); persist(true); });
+
+// ---- bare windows, menus, zen ----
+const setLook = (p, look) => { p.t.look = look; constrain(p); apply(p); persist(true); };
+const setFrame = (p, f) => { p.t.frame = f; p.t.look = "bare"; apply(p); persist(true); };
+function closeMenu() { $("#menu")?.remove(); }
+function menu(e, items) {
+  closeMenu(); const m = el("div", { id: "menu" });
+  items.forEach(([label, fn, on]) => { const b = el("button", { type: "button", textContent: label }); if (on) b.classList.add("on"); b.onclick = () => { closeMenu(); fn(); }; m.append(b); });
+  document.body.append(m);
+  Object.assign(m.style, { left: Math.max(4, Math.min(e.clientX, innerWidth - m.offsetWidth - 4)) + "px", top: Math.max(4, Math.min(e.clientY, innerHeight - m.offsetHeight - 4)) + "px" });
+}
+const winMenu = (e, p) => menu(e, [
+  ["Show title bar", () => setLook(p, "normal")],
+  ["Frame: line", () => setFrame(p, "line"), p.t.frame === "line"], ["Frame: TV", () => setFrame(p, "tv"), p.t.frame === "tv"], ["Frame: none", () => setFrame(p, "none"), p.t.frame === "none"],
+  ["Mute / unmute", () => p.mute.click()], ["Send to monitor…", () => sendToDisplay(p)],
+  [p.t.g.max ? "Restore size" : "Maximize", () => toggleMax(p)], ["Minimize", () => minimize(p)], ["Remove tile…", () => p.remove()]]);
+function setZen(on) { document.body.classList.toggle("zen", on); dispatchEvent(new Event("resize")); }
+function bareAll() { const toBare = [...wins.values()].some((p) => p.t.look !== "bare"); wins.forEach((p) => { p.t.look = toBare ? "bare" : "normal"; constrain(p); apply(p); }); persist(true); }
+addEventListener("pointerdown", (e) => { if (!e.target.closest("#menu")) closeMenu(); }, true);
+addEventListener("keydown", (e) => { if (e.key === "Escape") { closeMenu(); if (document.body.classList.contains("zen")) setZen(false); } });
+$("#desk").addEventListener("contextmenu", (e) => { if (e.target !== $("#desk")) return; e.preventDefault();
+  menu(e, [["Add tile…", () => $("#add").click()], ["Tile windows", () => arrange("tile")], ["Cascade windows", () => arrange("cascade")],
+    ["Hide / show all title bars", bareAll], [document.body.classList.contains("zen") ? "Exit zen mode" : "Zen mode (hide bars)", () => setZen(!document.body.classList.contains("zen"))]]); });
+$("#bareall").onclick = bareAll; $("#zen").onclick = () => setZen(true);
 
 function arrange(kind) {
   const list = [...wins.values()].filter((p) => !p.t.g.min), d = desk(); if (!list.length) return;

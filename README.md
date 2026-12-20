@@ -23,6 +23,16 @@ npm start                          # runs with --no-sandbox for development
 `npm run start:sandboxed` uses Chromium's sandbox; on Debian this needs unprivileged user namespaces
 (`sysctl kernel.unprivileged_userns_clone=1` on older kernels) or `chrome-sandbox` set-uid root.
 
+## Bare ("headless") windows
+
+Any window can drop its title bar and nav bar and become just the picture inside a frame:
+
+- **Frames:** `line` (thin border), `tv` (bezel, glare, small green power LED, no text) or `none`.
+- **Make one bare:** the `▯` button on its title bar, or right-click it. **Bare all:** the `▣ Bare` header button.
+- **Bare controls:** drag the frame to move, faint corner grip to resize, double-click to maximize, right-click for a menu (show title bar, frame style, mute, send to monitor, maximize, minimize, remove).
+- **Zen mode:** `◫ Zen` (or right-click the desk) hides the header and taskbar. `Esc` exits.
+- **Detached tiles** keep their look. A windowed bare detach has no OS frame; the frame ring is the drag handle.
+
 ## Package a .deb
 ```bash
 npm run dist                       # outputs ./dist/*.deb and an AppImage

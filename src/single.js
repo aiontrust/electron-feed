@@ -5,6 +5,7 @@ const id = new URLSearchParams(location.search).get("tile");
 (async () => {
   const t = (await window.feed.loadTiles()).find((x) => x.id === id);
   if (!t) { document.body.textContent = "Tile not found."; return; }
+  if (t.look === "bare") document.body.classList.add("bare", "f-" + (t.frame || "line"));
   $("#nm").textContent = t.name; document.title = t.name;
   const wv = document.createElement("webview");
   wv.setAttribute("partition", `persist:tile-${t.id}`); wv.setAttribute("src", t.url); $("#stage").append(wv);
