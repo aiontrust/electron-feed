@@ -96,6 +96,15 @@ module.exports = (win, { detached }) => {
           await ev(`${w0}.dispatchEvent(new MouseEvent("contextmenu",{bubbles:true,cancelable:true,clientX:300,clientY:200}))`); await wait(150);
           await ev(`[...document.querySelectorAll("#menu button")].find(b=>b.textContent==="Restore size").click()`); await wait(300);
 
+          // --- OBS mode: fixed canvas, clean backdrop, F9 toggles ---
+          out.obs = { before: win.getContentSize() };
+          out.obs.on = await ev(`(async()=>{ const r = await window.feed.obsMode(true,1280,720); document.body.classList.add("obs","zen"); dispatchEvent(new Event("resize")); return r })()`); await wait(400);
+          out.obs.size = win.getContentSize(); out.obs.resizable = win.isResizable();
+          out.obs.deskBg = await ev(`getComputedStyle(document.querySelector("#desk")).backgroundColor`);
+          await ev(`window.feed.obsMode(false)`); await wait(400); out.obs.after = win.getContentSize(); out.obs.resizableAfter = win.isResizable();
+          await ev(`document.body.classList.remove("obs","zen")`);
+          out.obs.f9 = await ev(`(async()=>{ dispatchEvent(new KeyboardEvent("keydown",{key:"F9"})); await new Promise(r=>setTimeout(r,700)); const on=document.body.classList.contains("obs"); dispatchEvent(new KeyboardEvent("keydown",{key:"Escape"})); await new Promise(r=>setTimeout(r,700)); return {on, offAfterEsc:!document.body.classList.contains("obs")} })()`);
+
           // --- send tile "a" to a monitor ---
           await ev(`document.querySelectorAll('.win')[0].querySelector('button[title="Send to a monitor"]').click()`);
           await wait(500);

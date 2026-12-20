@@ -44,6 +44,14 @@ Any window can drop its title bar and nav bar and become just the picture inside
 - **Maximize (▢ or double-click)** fills the Electron Feed desk only. It never takes over the display. Double-click again to restore. Names stay on the taskbar, not on the frames.
 - **Full screen (`⛶` on the top bar, or the desk right-click menu)** makes the whole app fill the display. `Esc` leaves it.
 
+## OBS mode (one source for the whole wall)
+
+`● OBS` on the top bar, **F9**, or the desk right-click menu puts the app in a fixed 16:9 canvas (1280×720 by default; 1920×1080 from the menu). The window can't be resized, the bars are hidden and the backdrop is plain black, or chroma green if you pick "green backdrop". A canvas bigger than your screen is scaled down to fit and says so. **F9** or **Esc** leaves it.
+
+In OBS, add a **Window Capture** source and pick "Electron Feed". Turn off "Capture Cursor" in the source's properties. On Wayland, OBS asks you to pick the window through the portal. Arrange the screens first with `▤ Wall` or `▦ Loft`.
+
+Audio from every tile comes out of one Electron process, so OBS sees one audio source. DRM services (Netflix etc.) won't play or capture. Streaming other people's video or music can get flagged by the platform.
+
 ## Package a .deb
 ```bash
 npm run dist                       # outputs ./dist/*.deb and an AppImage

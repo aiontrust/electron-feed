@@ -93,3 +93,8 @@ body.single.bare.f-crt #stage{inset:22px 24px 36px 24px;border-radius:22px / 26p
 body.single.bare.f-panel{background:#0b0b0c}
 body.single.bare.f-panel #stage{inset:6px 6px 12px 6px;overflow:hidden}
 
+
+/* OBS mode: clean canvas. Solid backdrop (or chroma green), no vignette, no zen/hot-edge strips */
+body.obs #desk{background:#000} body.obs.obs-green #desk{background:#00b140}
+body.obs.ambient #desk{background:#000} body.obs.obs-green.ambient #desk{background:#00b140}
+body.obs #hotTop,body.obs #hotBot{display:none}

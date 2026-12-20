@@ -86,6 +86,18 @@ ipcMain.handle("tile:forget", async (_e, id) => {           // wipe one tile's c
   await s.clearStorageData(); await s.clearCache(); return true;
 });
 ipcMain.handle("app:fullscreen", (e) => { const w = BrowserWindow.fromWebContents(e.sender); if (!w || w !== mainWin) return false; w.setFullScreen(!w.isFullScreen()); return w.isFullScreen(); });   // whole-display fullscreen for the app window itself
+// OBS mode: the app window becomes a fixed-size, non-resizable canvas so a single Window Capture source matches your scene exactly
+let obsPrev = null;
+ipcMain.handle("app:obs", (e, on, w, h) => {
+  const win = BrowserWindow.fromWebContents(e.sender); if (!win || win !== mainWin) return null;
+  if (!on) { if (obsPrev) { win.setResizable(true); win.setBounds(obsPrev); obsPrev = null; } return null; }
+  w = Math.round(Number(w)) || 1280; h = Math.round(Number(h)) || 720;
+  if (win.isFullScreen()) win.setFullScreen(false);
+  const wa = screen.getDisplayMatching(win.getBounds()).workArea, fit = Math.min(1, wa.width / w, (wa.height - 60) / h);   // never bigger than the screen; keep 16:9
+  if (!obsPrev) obsPrev = win.getBounds();
+  win.setResizable(true); win.setContentSize(Math.round(w * fit), Math.round(h * fit)); win.center(); win.setResizable(false);
+  const [cw, ch] = win.getContentSize(); return { w: cw, h: ch, scaled: fit < 1 };
+});
 ipcMain.handle("displays:list", () => screen.getAllDisplays().map((d) => ({ id: d.id, w: d.bounds.width, h: d.bounds.height, primary: d.id === screen.getPrimaryDisplay().id })));
 ipcMain.handle("tile:detach", (_e, id, displayId) => {
   const t = cleanTiles(loadTiles()).find((x) => x.id === id), d = displayById(Number(displayId));

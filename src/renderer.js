@@ -123,14 +123,26 @@ const winMenu = (e, p) => menu(e, [
   ["Mute / unmute", () => p.mute.click()], ["Send to monitor…", () => sendToDisplay(p)],
   [p.t.g.max ? "Restore size" : "Maximize", () => toggleMax(p)], ["Minimize", () => minimize(p)], ["Remove tile…", () => p.remove()]]);
 async function toggleFs() { const on = await window.feed.toggleFullscreen(); document.body.classList.toggle("fs", !!on); }
+// OBS mode: fixed 16:9 canvas, no bars, solid backdrop, so one Window Capture grabs the whole wall
+const OBS_SIZES = { "1280×720": [1280, 720], "1920×1080": [1920, 1080], "2560×1440": [2560, 1440] };
+let obsPrevZen = false;
+async function setObs(on, size = [1280, 720], bg = "dark") {
+  const r = await window.feed.obsMode(on, size[0], size[1]); const b = document.body;
+  if (on) { obsPrevZen = b.classList.contains("zen"); setZen(true); b.classList.add("obs"); b.classList.toggle("obs-green", bg === "green");
+    $("#msg").textContent = r && r.scaled ? `OBS canvas ${r.w}×${r.h} (scaled down to fit this screen)` : ""; }
+  else { b.classList.remove("obs", "obs-green"); setZen(obsPrevZen); }
+  dispatchEvent(new Event("resize")); return r;
+}
+const obsOn = () => document.body.classList.contains("obs");
 function setZen(on) { document.body.classList.toggle("zen", on); dispatchEvent(new Event("resize")); }
 function bareAll() { const toBare = [...wins.values()].some((p) => p.t.look !== "bare"); wins.forEach((p) => { p.t.look = toBare ? "bare" : "normal"; constrain(p); apply(p); }); persist(true); }
 addEventListener("pointerdown", (e) => { if (!e.target.closest("#menu")) closeMenu(); }, true);
-addEventListener("keydown", (e) => { if (e.key === "Escape") { closeMenu(); if (document.body.classList.contains("fs")) toggleFs(); if (document.body.classList.contains("zen")) setZen(false); } });
+addEventListener("keydown", (e) => { if (e.key === "F9") { e.preventDefault(); setObs(!obsOn()); return; } if (e.key === "Escape" && obsOn()) { setObs(false); return; } if (e.key === "Escape") { closeMenu(); if (document.body.classList.contains("fs")) toggleFs(); if (document.body.classList.contains("zen")) setZen(false); } });
 $("#desk").addEventListener("contextmenu", (e) => { if (e.target !== $("#desk")) return; e.preventDefault();
   menu(e, [["Add tile…", () => $("#add").click()], ["Wall layout", () => arrange("wall")], ["Loft layout (scattered)", () => arrange("loft")], ["Even grid", () => arrange("tile")], ["Cascade windows", () => arrange("cascade")],
-    ["Hide / show all title bars", bareAll], [document.body.classList.contains("fs") ? "Leave full screen" : "Full screen (whole display)", toggleFs], [document.body.classList.contains("auto") ? "Always show top and bottom bars" : "Auto-hide top and bottom bars", () => setAuto(!document.body.classList.contains("auto"))], [document.body.classList.contains("zen") ? "Exit zen mode" : "Zen mode (hide bars)", () => setZen(!document.body.classList.contains("zen"))]]); });
-$("#bareall").onclick = bareAll; $("#fs").onclick = toggleFs; $("#zen").onclick = () => setZen(true);
+    ["Hide / show all title bars", bareAll],
+    ...(obsOn() ? [["Leave OBS mode", () => setObs(false)]] : [["OBS mode 1280×720", () => setObs(true, OBS_SIZES["1280×720"])], ["OBS mode 1920×1080", () => setObs(true, OBS_SIZES["1920×1080"])], ["OBS mode 1920×1080, green backdrop", () => setObs(true, OBS_SIZES["1920×1080"], "green")]]), [document.body.classList.contains("fs") ? "Leave full screen" : "Full screen (whole display)", toggleFs], [document.body.classList.contains("auto") ? "Always show top and bottom bars" : "Auto-hide top and bottom bars", () => setAuto(!document.body.classList.contains("auto"))], [document.body.classList.contains("zen") ? "Exit zen mode" : "Zen mode (hide bars)", () => setZen(!document.body.classList.contains("zen"))]]); });
+$("#obs").onclick = () => setObs(!obsOn()); $("#bareall").onclick = bareAll; $("#fs").onclick = toggleFs; $("#zen").onclick = () => setZen(true);
 
 // "loft": mismatched sizes scattered like different monitors on a wall, not an even grid
 const LOFT = { 1: [[.18, .1, .64, .78]], 2: [[.04, .1, .56, .76], [.64, .2, .32, .5]],
