@@ -105,6 +105,20 @@ module.exports = (win, { detached }) => {
           await ev(`document.body.classList.remove("obs","zen")`);
           out.obs.f9 = await ev(`(async()=>{ dispatchEvent(new KeyboardEvent("keydown",{key:"F9"})); await new Promise(r=>setTimeout(r,700)); const on=document.body.classList.contains("obs"); dispatchEvent(new KeyboardEvent("keydown",{key:"Escape"})); await new Promise(r=>setTimeout(r,700)); return {on, offAfterEsc:!document.body.classList.contains("obs")} })()`);
 
+          // --- stream-safe audio: OBS mode mutes all, F10 panic mute and restore ---
+          const muted = () => ev(`[...document.querySelectorAll(".win webview")].map(v=>v.isAudioMuted())`);
+          out.audio = { start: await muted() };
+          await ev(`dispatchEvent(new KeyboardEvent("keydown",{key:"F9"}))`); await wait(900);
+          out.audio.obsOn = await muted();
+          await ev(`document.querySelectorAll(".win")[0].querySelector(".title button").click()`); await wait(200);   // first title button = mute: unmute tile 1 on purpose
+          out.audio.oneUnmuted = await muted();
+          await ev(`dispatchEvent(new KeyboardEvent("keydown",{key:"F10"}))`); await wait(300);
+          out.audio.panic = await muted();
+          await ev(`dispatchEvent(new KeyboardEvent("keydown",{key:"F10"}))`); await wait(300);
+          out.audio.panicReleased = await muted();
+          await ev(`dispatchEvent(new KeyboardEvent("keydown",{key:"F9"}))`); await wait(900);
+          out.audio.obsOff = await muted();
+
           // --- send tile "a" to a monitor ---
           await ev(`document.querySelectorAll('.win')[0].querySelector('button[title="Send to a monitor"]').click()`);
           await wait(500);

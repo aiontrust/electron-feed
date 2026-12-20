@@ -50,6 +50,8 @@ Any window can drop its title bar and nav bar and become just the picture inside
 
 In OBS, add a **Window Capture** source and pick "Electron Feed". Turn off "Capture Cursor" in the source's properties. On Wayland, OBS asks you to pick the window through the portal. Arrange the screens first with `▤ Wall` or `▦ Loft`.
 
+**Stream-safe audio:** entering OBS mode mutes every tile. Unmute only the ones that are safe to broadcast, using the mute button on a window or the `⋯` menu. Leaving OBS mode puts every tile's mute back the way it was. **F10** is a panic mute: everything goes silent at once, and pressing it again restores the state from just before. This reduces slips; it can't tell what is copyrighted, and the video itself can still be flagged.
+
 Audio from every tile comes out of one Electron process, so OBS sees one audio source. DRM services (Netflix etc.) won't play or capture. Streaming other people's video or music can get flagged by the platform.
 
 ## Package a .deb
