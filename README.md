@@ -7,8 +7,10 @@ watching can't shape another's recommendations. Drag, resize, minimize, maximize
 - Logins live only on your machine, in per-tile Chromium partitions (`persist:tile-<id>`). The app never sees or stores passwords.
 - Layout (names, URLs, window positions) is saved to `tiles.json` in the app's user-data folder.
 - Removing a tile (✕) also wipes that tile's cookies, storage and cache.
-- **Send to monitor (⧉):** a tile can go full-screen on any connected display with its login intact. Move the mouse to show the strip;
-  **Esc** or **Return to desktop** brings it back. Detached tiles reopen on the same screen at next launch (if that screen is connected; otherwise they return to the desktop).
+- **Send to monitor (⧉):** pick a screen, then **Full-screen** (covers that monitor) or **Window** (a normal resizable window with a title bar, handy with one screen).
+  The tile keeps its login either way. Move the mouse to show the control strip; **Esc** or **Return to desktop** brings it back.
+  Windowed tiles remember where you put them. Detached tiles reopen on the same screen at next launch.
+- **Unplugging a monitor** sends any tile that was on it back to the desktop automatically.
 - **Ambient (✨):** optional glow, scanlines and vignette, for the look of a wall of screens in a dim room.
 - A tile is just a URL, so it can also hold the companion feed server: add a tile for `http://localhost:3000/wall.html`.
 

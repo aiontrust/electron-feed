@@ -31,7 +31,7 @@ body.single{background:#000}
 body.single #stage{position:fixed;inset:0} body.single webview{position:absolute;inset:0}
 #hud{position:fixed;top:10px;left:50%;transform:translateX(-50%);display:flex;gap:8px;align-items:center;padding:6px 10px;background:#000c;border-radius:10px;z-index:10;opacity:0;pointer-events:none;transition:opacity .25s}
 body.hud #hud{opacity:1;pointer-events:auto}
-.dispbtn{display:block;width:100%;text-align:left;margin:.25rem 0}
+.dlrow{display:flex;gap:6px;margin:.3rem 0} .dlrow .dispbtn{flex:1;text-align:left} .dlrow .winbtn{white-space:nowrap}
 /* ambient look: soft glow, scanlines and vignette, like a wall of screens in a dim room */
 body.ambient #desk{background:radial-gradient(circle at 70% 30%,#16213a,#05060a 75%)}
 body.ambient .win{box-shadow:0 0 30px 2px rgba(80,140,255,.28),0 8px 32px #000c}

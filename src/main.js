@@ -15,6 +15,8 @@ function cleanTiles(raw) {
   return raw.slice(0, 30).filter((t) => t && ID_RE.test(String(t.id)) && isHttp(String(t.url))).map((t) => ({
     id: String(t.id), name: String(t.name || "Tile").slice(0, 60), url: String(t.url).slice(0, 2000),
     display: t.display == null || !Number.isFinite(+t.display) ? null : +t.display,
+    full: t.full !== false,                                   // detached as full-screen (default) or as a normal window
+    wb: t.wb && ["x", "y", "w", "h"].every((k) => Number.isFinite(+t.wb[k])) ? { x: num(t.wb.x), y: num(t.wb.y), w: Math.max(300, num(t.wb.w)), h: Math.max(200, num(t.wb.h)) } : null,
     g: { x: num(t.g?.x), y: num(t.g?.y), w: num(t.g?.w), h: num(t.g?.h), min: !!t.g?.min, max: !!t.g?.max },
   }));
 }
@@ -37,15 +39,32 @@ function guardWebviews(win) {
 const shellPrefs = () => ({ preload: path.join(__dirname, "preload.js"), contextIsolation: true, sandbox: true, nodeIntegration: false, webviewTag: true });
 
 function createDetached(t, display) {
-  const b = display.bounds;
-  const win = new BrowserWindow({ x: b.x, y: b.y, width: b.width, height: b.height, frame: false, backgroundColor: "#000", title: t.name, webPreferences: shellPrefs() });
+  const full = t.full !== false;
+  let o;
+  if (full) { const b = display.bounds; o = { x: b.x, y: b.y, width: b.width, height: b.height, frame: false }; }
+  else {                                                      // normal resizable window, remembered position if it is still on this screen
+    const a = display.workArea, wb = t.wb;
+    const inside = wb && wb.x < a.x + a.width - 50 && wb.x + wb.w > a.x + 50 && wb.y < a.y + a.height - 50 && wb.y + wb.h > a.y + 30;
+    const w = Math.min(960, a.width - 80), h = Math.min(600, a.height - 80);
+    o = inside ? { x: wb.x, y: wb.y, width: wb.w, height: wb.h } : { x: Math.round(a.x + (a.width - w) / 2), y: Math.round(a.y + (a.height - h) / 2), width: w, height: h };
+    o.frame = true;
+  }
+  const win = new BrowserWindow({ ...o, backgroundColor: "#000", title: t.name, webPreferences: shellPrefs() });
   win.removeMenu(); guardWebviews(win);
   win.loadFile(path.join(__dirname, "single.html"), { query: { tile: t.id } });
-  win.setFullScreen(true);
-  detached.set(t.id, { win, url: t.url, display: display.id });
-  win.on("closed", () => {       // closed any way (Esc, Alt+F4, return button): the tile goes back to the desktop
+  if (full) win.setFullScreen(true);
+  const rec = { win, url: t.url, display: display.id, full, wb: full ? null : (t.wb || null) };
+  detached.set(t.id, rec);
+  if (!full) {                                                // remember where the user put the window (and which screen it is on now)
+    let tm; const keep = () => { clearTimeout(tm); tm = setTimeout(() => {
+      if (win.isDestroyed()) return;
+      const bb = win.getBounds(); rec.wb = { x: bb.x, y: bb.y, w: bb.width, h: bb.height }; rec.display = screen.getDisplayMatching(bb).id;
+      writeTiles(cleanTiles(loadTiles()).map((x) => (x.id === t.id ? { ...x, wb: rec.wb, display: rec.display } : x))); }, 400); };
+    win.on("move", keep); win.on("resize", keep);
+  }
+  win.on("closed", () => {       // closed any way (Esc, Alt+F4, return button, monitor unplugged): the tile goes back to the desktop
     const d = detached.get(t.id); detached.delete(t.id);
-    if (!quitting && mainWin && !mainWin.isDestroyed()) mainWin.webContents.send("tile:returned", { id: t.id, url: d?.url || t.url });
+    if (!quitting && mainWin && !mainWin.isDestroyed()) mainWin.webContents.send("tile:returned", { id: t.id, url: d?.url || t.url, wb: d?.wb || null });
   });
 }
 function restoreDetached() {
@@ -55,7 +74,7 @@ function restoreDetached() {
 
 ipcMain.handle("tiles:load", () => { restoreDetached(); return cleanTiles(loadTiles()).map((t) => ({ ...t, detached: detached.has(t.id) })); });
 ipcMain.handle("tiles:save", (_e, raw) => {
-  const list = cleanTiles(raw).map((t) => detached.has(t.id) ? { ...t, url: detached.get(t.id).url, display: detached.get(t.id).display } : t);  // main is the source of truth for detached tiles
+  const list = cleanTiles(raw).map((t) => detached.has(t.id) ? { ...t, url: detached.get(t.id).url, display: detached.get(t.id).display, full: detached.get(t.id).full, wb: detached.get(t.id).wb } : t);  // main is the source of truth for detached tiles
   writeTiles(list); return true;
 });
 ipcMain.handle("tile:forget", async (_e, id) => {           // wipe one tile's cookies/logins/cache
@@ -103,6 +122,8 @@ function createWindow() {
 }
 app.whenReady().then(() => {
   const win = createWindow();
+  // a monitor was unplugged: tiles that were on it return to the desktop instead of being stranded off-screen
+  screen.on("display-removed", (_e, old) => { for (const d of [...detached.values()]) if (d.display === old.id) d.win.close(); });
   if (process.env.FEED_SMOKE) require("./smoke.js")(win, { detached });       // test hook, inert unless the env var is set
   app.on("activate", () => { if (!BrowserWindow.getAllWindows().length) createWindow(); });
 });

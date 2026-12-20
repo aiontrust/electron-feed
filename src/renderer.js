@@ -71,15 +71,19 @@ function openTile(t) {
 
 async function sendToDisplay(p) {
   const ds = await window.feed.listDisplays(); const list = $("#dlist"); list.replaceChildren();
-  ds.forEach((d, i) => { const b = el("button", { type: "button", className: "dispbtn", textContent: `Screen ${i + 1}  (${d.w}×${d.h})${d.primary ? "  · main" : ""}` });
-    b.onclick = async () => { $("#ddlg").close(); const t = p.t; t.display = d.id;
+  ds.forEach((d, i) => {
+    const label = `Screen ${i + 1}  (${d.w}×${d.h})${d.primary ? "  · main" : ""}`;
+    const go = async (full) => { $("#ddlg").close(); const t = p.t; t.display = d.id; t.full = full;
       p.task.remove(); p.el.remove(); wins.delete(t.id); detachedTiles.set(t.id, t); $("#empty").hidden = wins.size > 0 || detachedTiles.size > 0;
       await window.feed.saveTiles([...[...wins.values()].map((q) => q.t), ...detachedTiles.values()]);
       if (!(await window.feed.detachTile(t.id, d.id))) { detachedTiles.delete(t.id); t.display = null; openTile(t); } };
-    list.append(b); });
+    list.append(el("div", { className: "dlrow" },
+      el("button", { type: "button", className: "dispbtn", textContent: "⛶ Full-screen · " + label, onclick: () => go(true) }),
+      el("button", { type: "button", className: "winbtn", textContent: "▭ Window", title: "Normal resizable window on this screen", onclick: () => go(false) })));
+  });
   $("#ddlg").showModal();
 }
-window.feed.onReturned(({ id, url }) => { const t = detachedTiles.get(id); if (!t) return; detachedTiles.delete(id); t.url = url; t.display = null; openTile(t); persist(true); });
+window.feed.onReturned(({ id, url, wb }) => { const t = detachedTiles.get(id); if (!t) return; detachedTiles.delete(id); t.url = url; t.display = null; if (wb) t.wb = wb; openTile(t); persist(true); });
 
 function arrange(kind) {
   const list = [...wins.values()].filter((p) => !p.t.g.min), d = desk(); if (!list.length) return;

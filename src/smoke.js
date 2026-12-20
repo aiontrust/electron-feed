@@ -19,6 +19,7 @@ module.exports = (win, { detached }) => {
           out.restoreWindows = BrowserWindow.getAllWindows().length; out.restoreDetached = [...detached.keys()].length;
           out.restoreDesktopWins = await ev(`document.querySelectorAll(".win").length`);
           const d = [...detached.values()][0]; out.restoreSingleText = d ? await ev(`document.querySelector("webview").executeJavaScript("document.body.innerText")`, d.win) : null;
+          out.restoreFullscreen = d ? d.win.isFullScreen() : null; out.restoreBounds = d ? d.win.getBounds() : null;
         } else {
           await ev(`(async()=>{ for (const n of ["a","b"]) { document.querySelector("#add").click(); document.querySelector("#nm").value=n; document.querySelector("#url").value="http://127.0.0.1:${port}/"+n; document.querySelector("#ok").click(); document.querySelector("#dlg").close(); } })()`);
           await wait(2500);
@@ -45,13 +46,33 @@ module.exports = (win, { detached }) => {
             out.savedDisplay = tilesFile().map((t) => [t.name, t.display != null]);
             out.sameSessionKept = (await session.fromPartition(out.detachedPartition).cookies.get({})).map((c) => c.value);
           }
-          if (phase === "1") {                               // return via the button in the detached window
+          if (phase === "1") {
+            const lastWin = `document.querySelectorAll('.win')[document.querySelectorAll('.win').length-1]`;
+            const count = async () => ({ desktopWins: await ev(`document.querySelectorAll(".win").length`), osWindows: BrowserWindow.getAllWindows().length, detachedMain: detached.size });
+            // a) return via the button in the detached window
             await ev(`document.querySelector("#back").click()`, d.win); await wait(2500);
-            out.afterReturn = { desktopWins: await ev(`document.querySelectorAll(".win").length`), osWindows: BrowserWindow.getAllWindows().length, detachedMain: detached.size };
-            out.savedAfterReturn = tilesFile().map((t) => [t.name, t.display]);
-            // send it out again and leave it detached for the relaunch test
-            await ev(`document.querySelectorAll('.win')[document.querySelectorAll('.win').length-1].querySelector('button[title="Send to a monitor"]').click()`); await wait(400);
+            out.afterReturn = await count(); out.savedAfterReturn = tilesFile().map((t) => [t.name, t.display]);
+
+            // b) WINDOWED mode: normal framed window, not fullscreen
+            await ev(`${lastWin}.querySelector('button[title="Send to a monitor"]').click()`); await wait(400);
+            out.windowButtons = await ev(`document.querySelectorAll("#dlist .winbtn").length`);
+            await ev(`document.querySelector("#dlist .winbtn").click()`); await wait(3000);
+            out.windowed = w ? { fullscreen: w.win.isFullScreen(), bounds: w.win.getBounds(), savedFull: tilesFile().find((t) => t.display != null)?.full } : null;
+            // moving it is remembered
+            if (w) { w.win.setBounds({ x: 120, y: 90, width: 700, height: 500 }); await wait(1200); out.windowedRemembered = tilesFile().find((t) => t.display != null)?.wb; }
+            await ev(`document.querySelector("#back").click()`, w.win); await wait(2500);
+            out.afterWindowedReturn = await count();
+
+            // c) UNPLUG: simulate the OS announcing that the display is gone while a full-screen tile is on it
+            await ev(`${lastWin}.querySelector('button[title="Send to a monitor"]').click()`); await wait(400);
             await ev(`document.querySelector("#dlist .dispbtn").click()`); await wait(3000);
+            const before = await count(); const f = [...detached.values()][0];
+            require("electron").screen.emit("display-removed", {}, { id: f.display }); await wait(2500);
+            out.unplug = { before, after: await count(), savedDisplays: tilesFile().map((t) => [t.name, t.display]) };
+
+            // d) leave a WINDOWED tile detached for the relaunch check
+            await ev(`${lastWin}.querySelector('button[title="Send to a monitor"]').click()`); await wait(400);
+            await ev(`document.querySelector("#dlist .winbtn").click()`); await wait(3000);
             out.leftDetachedForRelaunch = detached.size;
             fs.writeFileSync("/tmp/ef-port", String(port));
           }
