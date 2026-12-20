@@ -1,0 +1,20 @@
+<!doctype html><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline';">
+<title>On air</title>
+<style>
+html,body{margin:0;background:#0b0a09;color:#e8dcc8;font:13px system-ui;user-select:none}
+#top{display:flex;gap:6px;align-items:center;padding:8px;border-bottom:1px solid #2a241c}
+#top b{flex:1;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#a89774}
+button{background:#211d17;color:#eee;border:1px solid #4a4034;border-radius:6px;padding:.25rem .6rem;font:inherit;cursor:pointer}
+button:hover{background:#33291d} #panic.on{background:#8a1c1c;border-color:#c33}
+.row{display:flex;gap:8px;align-items:center;padding:7px 10px;border-bottom:1px solid #17140f}
+.dot{width:10px;height:10px;border-radius:50%;background:#3a352d;flex:none}
+.live .dot{background:#e5484d;box-shadow:0 0 8px #e5484d;animation:p 1s infinite}      /* audible and unmuted: this is going out */
+.heard .dot{background:#d9a441}                                                      /* playing but muted: safe */
+@keyframes p{50%{opacity:.45}}
+.nm{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap} .muted .nm{opacity:.55}
+#empty{padding:14px;color:#8d7f66} #foot{padding:8px 10px;color:#8d7f66;font-size:11px}
+</style>
+<div id="top"><b id="st">On air</b><button id="panic" title="Mute everything (F10 in the main window)">Panic mute</button></div>
+<div id="rows"></div><div id="foot">Red = audible and going out. Amber = playing but muted. This window is separate from Electron Feed, so a Window Capture of the app doesn't include it. A Display Capture would.</div>
+<script src="onair.js"></script>

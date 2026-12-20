@@ -119,6 +119,24 @@ module.exports = (win, { detached }) => {
           await ev(`dispatchEvent(new KeyboardEvent("keydown",{key:"F9"}))`); await wait(900);
           out.audio.obsOff = await muted();
 
+          // --- on-air panel: separate window, shows audibility, can mute a tile and panic ---
+          await ev(`window.feed.openOnAir()`); await wait(2500);
+          const panel = BrowserWindow.getAllWindows().find((w) => w.webContents.getURL().endsWith("onair.html"));
+          out.onair = { opened: !!panel, alwaysOnTop: panel ? panel.isAlwaysOnTop() : null };
+          if (panel) {
+            out.onair.rows = await ev(`document.querySelectorAll(".row").length`, panel);
+            out.onair.names = await ev(`[...document.querySelectorAll(".nm")].map(n=>n.textContent)`, panel);
+            const before = await ev(`document.querySelectorAll(".win webview")[1].isAudioMuted()`);
+            await ev(`document.querySelectorAll(".row button")[1].click()`, panel); await wait(1200);
+            out.onair.toggled = { before, after: await ev(`document.querySelectorAll(".win webview")[1].isAudioMuted()`) };
+            await ev(`document.querySelector("#panic").click()`, panel); await wait(1200);
+            out.onair.panic = await ev(`[...document.querySelectorAll(".win webview")].map(v=>v.isAudioMuted())`);
+            out.onair.panicLabel = await ev(`document.querySelector("#panic").textContent`, panel);
+            await ev(`document.querySelector("#panic").click()`, panel); await wait(1200);
+            out.onair.restored = await ev(`[...document.querySelectorAll(".win webview")].map(v=>v.isAudioMuted())`);
+            panel.destroy();
+          }
+
           // --- send tile "a" to a monitor ---
           await ev(`document.querySelectorAll('.win')[0].querySelector('button[title="Send to a monitor"]').click()`);
           await wait(500);

@@ -54,6 +54,26 @@ In OBS, add a **Window Capture** source and pick "Electron Feed". Turn off "Capt
 
 Audio from every tile comes out of one Electron process, so OBS sees one audio source. DRM services (Netflix etc.) won't play or capture. Streaming other people's video or music can get flagged by the platform.
 
+## Streaming guide
+
+**One-time setup in OBS**
+1. Settings → Video: set Base and Output resolution to match the canvas you will use (1280×720 or 1920×1080).
+2. Add a **Window Capture** source and choose "Electron Feed". Untick **Capture Cursor**.
+3. Add your mic as an audio source. Tile audio comes out of one Electron process, so on Linux add an **Audio Output Capture** or PipeWire application capture for it.
+4. On your channel, **turn off saving past streams** (Twitch: VODs and clips; YouTube: set live replays to unlisted or off). Most copyright trouble comes from replays, not the live moment.
+
+**Each time you go live**
+1. Arrange the screens with `▤ Wall` or `▦ Loft`.
+2. Open the **◉ On air** panel and put it on a second screen or beside OBS. It is a separate window, so Window Capture doesn't include it. A Display Capture would.
+3. Press **F9** (OBS mode). Every tile mutes. Unmute only what is safe to broadcast.
+4. Look through each tile for account names, emails, notifications and anything private. Logged-in tiles show your real accounts.
+5. Start the stream. **F10** mutes everything at once, and again restores the previous state. The panel's Panic button does the same.
+6. When you finish, press **F9** or **Esc**. Your mutes go back to how they were.
+
+**What the panel shows:** red means a tile is audible and unmuted, so it is going out. Amber means it is playing but muted. Grey means silent. Click a row's speaker to mute or unmute that tile.
+
+**Be realistic about copyright.** Muting reduces slips, but it can't identify copyrighted material, and the picture itself can be flagged. A claim or strike counts the same whether or not you earn money, and a new channel opened after a ban is treated as evasion. Streaming other people's content is your decision and your risk.
+
 ## Package a .deb
 ```bash
 npm run dist                       # outputs ./dist/*.deb and an AppImage

@@ -132,6 +132,10 @@ function holdMute(kind, on) {
   else { const snap = holds[kind]; if (!snap) return; holds[kind] = null; wins.forEach((p) => { if (snap.has(p.t.id)) setMuted(p, snap.get(p.t.id)); }); }
 }
 const panicMute = () => { holdMute("panic", !holds.panic); $("#msg").textContent = holds.panic ? "Panic mute on: everything is silent (F10 to restore)" : ""; };
+// feed the on-air panel (a separate window) and obey its buttons
+setInterval(() => { let n = 0; window.feed.sendOnAir({ panic: !!holds.panic, obs: document.body.classList.contains("obs"),
+  tiles: [...wins.values()].map((p) => { const ok = p.isReady(); return { id: p.t.id, n: ++n, name: String(p.t.name).slice(0, 40), muted: ok ? p.wv.isAudioMuted() : false, audible: ok ? p.wv.isCurrentlyAudible() : false }; }) }); }, 700);
+window.feed.onOnAirCmd((c) => { if (c.type === "panic") panicMute(); else if (c.type === "toggle") { const p = wins.get(c.id); if (p && p.isReady()) setMuted(p, !p.wv.isAudioMuted()); } });
 // OBS mode: fixed 16:9 canvas, no bars, solid backdrop, so one Window Capture grabs the whole wall
 const OBS_SIZES = { "1280×720": [1280, 720], "1920×1080": [1920, 1080], "2560×1440": [2560, 1440] };
 let obsPrevZen = false;
@@ -149,9 +153,9 @@ addEventListener("pointerdown", (e) => { if (!e.target.closest("#menu")) closeMe
 addEventListener("keydown", (e) => { if (e.key === "F9") { e.preventDefault(); setObs(!obsOn()); return; } if (e.key === "F10") { e.preventDefault(); panicMute(); return; } if (e.key === "Escape" && obsOn()) { setObs(false); return; } if (e.key === "Escape") { closeMenu(); if (document.body.classList.contains("fs")) toggleFs(); if (document.body.classList.contains("zen")) setZen(false); } });
 $("#desk").addEventListener("contextmenu", (e) => { if (e.target !== $("#desk")) return; e.preventDefault();
   menu(e, [["Add tile…", () => $("#add").click()], ["Wall layout", () => arrange("wall")], ["Loft layout (scattered)", () => arrange("loft")], ["Even grid", () => arrange("tile")], ["Cascade windows", () => arrange("cascade")],
-    ["Hide / show all title bars", bareAll], [holds.panic ? "Panic mute: restore sound (F10)" : "Panic mute everything (F10)", panicMute],
+    ["Hide / show all title bars", bareAll], ["On-air panel (what is audible)", () => window.feed.openOnAir()], [holds.panic ? "Panic mute: restore sound (F10)" : "Panic mute everything (F10)", panicMute],
     ...(obsOn() ? [["Leave OBS mode", () => setObs(false)]] : [["OBS mode 1280×720", () => setObs(true, OBS_SIZES["1280×720"])], ["OBS mode 1920×1080", () => setObs(true, OBS_SIZES["1920×1080"])], ["OBS mode 1920×1080, green backdrop", () => setObs(true, OBS_SIZES["1920×1080"], "green")]]), [document.body.classList.contains("fs") ? "Leave full screen" : "Full screen (whole display)", toggleFs], [document.body.classList.contains("auto") ? "Always show top and bottom bars" : "Auto-hide top and bottom bars", () => setAuto(!document.body.classList.contains("auto"))], [document.body.classList.contains("zen") ? "Exit zen mode" : "Zen mode (hide bars)", () => setZen(!document.body.classList.contains("zen"))]]); });
-$("#obs").onclick = () => setObs(!obsOn()); $("#bareall").onclick = bareAll; $("#fs").onclick = toggleFs; $("#zen").onclick = () => setZen(true);
+$("#onair").onclick = () => window.feed.openOnAir(); $("#obs").onclick = () => setObs(!obsOn()); $("#bareall").onclick = bareAll; $("#fs").onclick = toggleFs; $("#zen").onclick = () => setZen(true);
 
 // "loft": mismatched sizes scattered like different monitors on a wall, not an even grid
 const LOFT = { 1: [[.18, .1, .64, .78]], 2: [[.04, .1, .56, .76], [.64, .2, .32, .5]],

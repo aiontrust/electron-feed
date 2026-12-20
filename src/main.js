@@ -86,6 +86,24 @@ ipcMain.handle("tile:forget", async (_e, id) => {           // wipe one tile's c
   await s.clearStorageData(); await s.clearCache(); return true;
 });
 ipcMain.handle("app:fullscreen", (e) => { const w = BrowserWindow.fromWebContents(e.sender); if (!w || w !== mainWin) return false; w.setFullScreen(!w.isFullScreen()); return w.isFullScreen(); });   // whole-display fullscreen for the app window itself
+// On-air panel: a small always-on-top window that shows which tiles are audible and lets you mute them.
+// It is a separate window on purpose, so a Window Capture of the app never includes it.
+let onAir = null;
+function openOnAir() {
+  if (onAir && !onAir.isDestroyed()) { onAir.show(); onAir.focus(); return true; }
+  onAir = new BrowserWindow({ width: 300, height: 260, minWidth: 240, minHeight: 140, alwaysOnTop: true, title: "On air", backgroundColor: "#0b0a09", autoHideMenuBar: true,
+    webPreferences: { preload: path.join(__dirname, "onair-preload.js"), contextIsolation: true, sandbox: true, nodeIntegration: false } });
+  onAir.removeMenu(); onAir.loadFile(path.join(__dirname, "onair.html"));
+  onAir.webContents.on("will-navigate", (ev) => ev.preventDefault()); onAir.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
+  onAir.on("closed", () => { onAir = null; });
+  return true;
+}
+ipcMain.handle("onair:open", (e) => { if (!mainWin || e.sender !== mainWin.webContents) return false; return openOnAir(); });
+ipcMain.on("onair:state", (e, s) => { if (!mainWin || e.sender !== mainWin.webContents || !onAir || onAir.isDestroyed()) return; onAir.webContents.send("onair:state", s); });
+ipcMain.on("onair:cmd", (e, c) => { if (!onAir || onAir.isDestroyed() || e.sender !== onAir.webContents || !mainWin || mainWin.isDestroyed()) return;
+  if (c && (c.type === "panic" || (c.type === "toggle" && typeof c.id === "string"))) mainWin.webContents.send("onair:cmd", { type: c.type, id: c.id }); });
+app.on("before-quit", () => { if (onAir && !onAir.isDestroyed()) onAir.destroy(); });
+
 // OBS mode: the app window becomes a fixed-size, non-resizable canvas so a single Window Capture source matches your scene exactly
 let obsPrev = null;
 ipcMain.handle("app:obs", (e, on, w, h) => {
