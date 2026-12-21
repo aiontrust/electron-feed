@@ -91,7 +91,8 @@ function openTile(t) {
   $("#tasks").append(p.task); $("#desk").append(p.el); wins.set(t.id, p); renumber(); $("#empty").hidden = true;
   title.addEventListener("pointerdown", (e) => dragStart(p, e, "move")); grip.addEventListener("pointerdown", (e) => dragStart(p, e, "size"));
   title.addEventListener("dblclick", (e) => { if (!e.target.closest("button")) toggleMax(p); });
-  p.el.addEventListener("pointerdown", () => { if (focused !== p) focus(p); }, true);
+  // clicking an unfocused window lands on its shield: focus the window AND hand keyboard focus to the page, so typing works straight away
+  p.el.addEventListener("pointerdown", (e) => { if (focused !== p) { focus(p); if (e.target.closest(".body")) setTimeout(() => { try { wv.focus(); } catch {} }, 0); } }, true);
   // bare windows: the frame is the handle (drag it, double-click to maximize, right-click for the menu)
   p.el.addEventListener("pointerdown", (e) => { if (p.t.look === "bare" && e.target === p.el) dragStart(p, e, "move"); });
   p.el.addEventListener("dblclick", (e) => { if (p.t.look === "bare" && e.target === p.el) toggleMax(p); });

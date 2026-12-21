@@ -171,6 +171,13 @@ module.exports = (win, { detached }) => {
             panel.destroy();
           }
 
+          // --- typing works right after clicking an unfocused window ---
+          out.focusFix = await ev(`(async()=>{ const wsn=[...document.querySelectorAll(".win")]; const w=wsn.find(x=>!x.classList.contains("focus")); if(!w) return {skipped:true};
+            document.activeElement && document.activeElement.blur && document.activeElement.blur();
+            w.querySelector(".shield").dispatchEvent(new PointerEvent("pointerdown",{bubbles:true,button:0}));
+            await new Promise(r=>setTimeout(r,200));
+            return { webviewHasKeyboardFocus: document.activeElement === w.querySelector("webview"), windowNowFocused: w.classList.contains("focus") } })()`);
+
           // --- send tile "a" to a monitor ---
           await ev(`document.querySelectorAll('.win')[0].querySelector('button[title="Send to a monitor"]').click()`);
           await wait(500);
