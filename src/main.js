@@ -48,6 +48,19 @@ async function gcLogins() {                                  // wipe logins of r
   d.pending = keep; writeL(d);
 }
 const fromMain = (e) => mainWin && !mainWin.isDestroyed() && e.sender === mainWin.webContents;
+// ---- schedule: timed slots that switch a tile to another page and back ----
+const SCHED = () => path.join(app.getPath("userData"), "schedule.json");
+const HM = /^([01]\d|2[0-3]):[0-5]\d$/;
+function cleanSlots(a) {
+  return (Array.isArray(a) ? a : []).slice(0, 60).map((x) => {
+    if (!x || !ID_RE.test(String(x.id)) || !ID_RE.test(String(x.tile)) || !HM.test(String(x.start)) || !HM.test(String(x.end)) || x.start === x.end) return null;
+    let u; try { u = new URL(String(x.url)); } catch { return null; } if (!/^https?:$/.test(u.protocol)) return null;
+    let home = null; try { const h = new URL(String(x.home)); if (/^https?:$/.test(h.protocol)) home = h.href; } catch {}
+    return { id: String(x.id), tile: String(x.tile), url: u.href, start: String(x.start), end: String(x.end), days: [0, 1, 2, 3, 4, 5, 6].filter((d) => Array.isArray(x.days) && x.days.includes(d)), unmute: !!x.unmute, label: String(x.label || "").slice(0, 60), home };
+  }).filter(Boolean);
+}
+ipcMain.handle("schedule:load", (e) => { if (!fromMain(e)) return []; try { return cleanSlots(JSON.parse(fs.readFileSync(SCHED(), "utf8"))); } catch { return []; } });
+ipcMain.handle("schedule:save", (e, slots) => { if (!fromMain(e)) return false; fs.writeFileSync(SCHED(), JSON.stringify(cleanSlots(slots), null, 2), { mode: 0o600 }); return true; });
 ipcMain.handle("layouts:list", (e) => { if (!fromMain(e)) return []; const d = readL();
   return d.layouts.sort((a, b) => b.ts - a.ts).map((l) => ({ id: l.id, name: l.name, ts: l.ts, auto: l.auto, count: l.tiles.length, names: l.tiles.map((t) => t.name).slice(0, 12) })).concat([{ pending: d.pending.length }]); });
 ipcMain.handle("layouts:save", (e, name) => { if (!fromMain(e)) return false; return !!snapshot(String(name || "").trim() || "Saved layout", false); });

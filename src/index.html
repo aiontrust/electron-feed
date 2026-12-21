@@ -14,6 +14,7 @@
  <button id="dock" title="Auto-hide this bar and the taskbar; move the mouse to the top or bottom edge to bring them back">⇥ Auto-hide</button>
  <button id="fs" title="Make Electron Feed itself fill the whole display (Esc leaves)">⛶ Full screen</button>
  <button id="layouts" title="Save the current windows, or bring back an earlier set">☰ Layouts</button>
+ <button id="sched" title="Timed programming: switch a tile to another page at set times, then back">🗓 Schedule</button>
  <button id="onair" title="Small separate window showing which screens are audible">◉ On air</button>
  <button id="obs" title="Fixed-size clean canvas for OBS (F9 toggles, Esc leaves)">● OBS</button>
  <button id="zen" title="Hide this bar and the taskbar (Esc to exit)">◫ Zen</button>
@@ -36,6 +37,15 @@
  <h3>Send to which screen?</h3><div id="dlist"></div>
  <small>Full-screen covers that monitor; Window opens a normal resizable window. The tile keeps its login either way. Esc or Return brings it back, and so does unplugging the monitor.</small>
  <div class="row"><button value="x">Cancel</button></div>
+</form></dialog>
+<dialog id="sdlg"><form method="dialog">
+ <h3>Schedule</h3>
+ <small>At the start time the chosen window opens the page below; at the end time it goes back to what it was showing. Times use this computer's clock and only run while Electron Feed is open. Windows sent to another monitor are not scheduled.</small>
+ <div id="slist"></div>
+ <div class="srow"><select id="stile"></select><input id="surl" placeholder="Page to show (https://…)" spellcheck="false"></div>
+ <div class="srow"><label>From <input type="time" id="sfrom" value="20:00"></label><label>To <input type="time" id="sto" value="21:00"></label><label><input type="checkbox" id="sunm"> Unmute during</label></div>
+ <div class="srow" id="sdays"></div>
+ <div class="row" style="margin-top:.5rem"><span id="snow" style="margin-right:auto"></span><button type="button" id="sadd">Add slot</button><button value="x">Close</button></div>
 </form></dialog>
 <dialog id="ldlg"><form method="dialog">
  <h3>Layouts</h3>

@@ -57,6 +57,28 @@ module.exports = (win, { detached }) => {
           await ev(`(document.body.classList.remove("obs-green","obs","zen"), window.feed.obsMode(false), 0)`); await wait(300);
           await ev(`document.querySelector("#bgreset").click()`); await wait(200);
           out.reset = await bg(); out.cleared = await ev(`localStorage.bg === undefined && !document.body.classList.contains("bgset")`);
+        } else if (phase === "schedule") {
+          await ev(`(async()=>{ for (const n of ["a","b"]) { document.querySelector("#add").click(); document.querySelector("#nm").value=n; document.querySelector("#url").value="http://127.0.0.1:${port}/"+n; document.querySelector("#ok").click(); await new Promise(r=>setTimeout(r,300)); } return 0 })()`);
+          await wait(2500);
+          const urlOf = (n) => ev(`[...wins.values()].find(p=>p.t.name==="${n}").t.url`);
+          const mutedOf = (n) => ev(`[...wins.values()].find(p=>p.t.name==="${n}").wv.isAudioMuted()`);
+          out.before = await urlOf("a");
+          await ev(`(window.__now = new Date(2026,11,21,19,0).getTime(), 0)`);
+          await ev(`document.querySelector("#sched").click()`); await wait(300);
+          out.tileOptions = await ev(`[...document.querySelectorAll("#stile option")].map(o=>o.textContent)`);
+          out.rejectsEmpty = await ev(`(document.querySelector("#sadd").click(), slots.length)`);
+          await ev(`(()=>{ const set=(q,v)=>document.querySelector(q).value=v; set("#stile", [...wins.values()].find(p=>p.t.name==="a").t.id); set("#surl","http://127.0.0.1:${port}/show"); set("#sfrom","20:00"); set("#sto","21:00"); document.querySelector("#sunm").checked=true; document.querySelectorAll("#sdays input").forEach(c=>c.checked=true); document.querySelector("#sadd").click(); return 0 })()`);
+          await wait(1500);
+          out.slots = await ev(`slots.length`); out.idleAt19 = await urlOf("a");
+          await ev(`(window.__now = new Date(2026,11,21,20,30).getTime(), runSlots(), 0)`); await wait(2000);
+          out.liveAt2030 = await urlOf("a"); out.otherUntouched = await urlOf("b"); out.unmutedLive = !(await mutedOf("a")); out.listLive = await ev(`document.querySelectorAll(".sitem.live").length`);
+          out.persisted = JSON.parse(fs.readFileSync(path.join(app.getPath("userData"), "schedule.json"), "utf8")).map((x) => [x.start, x.end, !!x.home]);
+          await ev(`(window.__now = new Date(2026,11,21,21,5).getTime(), runSlots(), 0)`); await wait(2000);
+          out.backAt2105 = await urlOf("a"); out.remuted = await mutedOf("a");
+          await ev(`(window.__now = new Date(2026,11,21,23,30).getTime(), runSlots(), 0)`); await wait(500);
+          out.noChangeAfter = await urlOf("a");
+          out.overnight = await ev(`(()=>{ const x={start:"22:00",end:"02:00",days:[1]}; const d=(day,h)=>{const t=new Date(2026,11,21+((day+7-1)%7),h,0); return slotActive(x,t)}; return [d(1,23), d(2,1), d(2,3), d(3,1)] })()`);
+          out.removedBlank = await ev(`(document.querySelector(".sitem button").click(), slots.length)`);
         } else if (phase === "preset") {
           await wait(1500);
           out.presets = await ev(`[...document.querySelector("#preset").options].map(o=>o.textContent).filter(t=>t.startsWith("—")).length`);

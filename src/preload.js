@@ -13,6 +13,8 @@ contextBridge.exposeInMainWorld("feed", {
   saveLayout: (name) => ipcRenderer.invoke("layouts:save", name),
   deleteLayout: (id) => ipcRenderer.invoke("layouts:delete", id),
   restoreLayout: (id) => ipcRenderer.invoke("layouts:restore", id),
+  loadSchedule: () => ipcRenderer.invoke("schedule:load"),
+  saveSchedule: (slots) => ipcRenderer.invoke("schedule:save", slots),
   wipeRemoved: () => ipcRenderer.invoke("layouts:wipe"),
   listDisplays: () => ipcRenderer.invoke("displays:list"),
   detachTile: (id, displayId) => ipcRenderer.invoke("tile:detach", id, displayId),

@@ -183,7 +183,7 @@ addEventListener("pointerdown", (e) => { if (!e.target.closest("#menu")) closeMe
 addEventListener("keydown", (e) => { if (e.key === "F9") { e.preventDefault(); setObs(!obsOn()); return; } if (e.key === "F10") { e.preventDefault(); panicMute(); return; } if (e.key === "Escape" && obsOn()) { setObs(false); return; } if (e.key === "Escape") { closeMenu(); if (document.body.classList.contains("fs")) toggleFs(); if (document.body.classList.contains("zen")) setZen(false); } });
 $("#desk").addEventListener("contextmenu", (e) => { if (e.target !== $("#desk")) return; e.preventDefault();
   menu(e, [["Add tile…", () => $("#add").click()], ["Wall layout", () => arrange("wall")], ["Loft layout (scattered)", () => arrange("loft")], ["Even grid", () => arrange("tile")], ["Cascade windows", () => arrange("cascade")],
-    ["Hide / show all title bars", bareAll], ["Layouts: save or restore windows…", () => showLayouts()], ["On-air panel (what is audible)", () => window.feed.openOnAir()], [holds.panic ? "Panic mute: restore sound (F10)" : "Panic mute everything (F10)", panicMute],
+    ["Hide / show all title bars", bareAll], ["Layouts: save or restore windows…", () => showLayouts()], ["Schedule…", showSchedule], ["On-air panel (what is audible)", () => window.feed.openOnAir()], [holds.panic ? "Panic mute: restore sound (F10)" : "Panic mute everything (F10)", panicMute],
     ["Backdrop colors…", showBackdrop],
     ...(obsOn() ? [["Leave OBS mode", () => setObs(false)]] : [["OBS mode 1280×720", () => setObs(true, OBS_SIZES["1280×720"])], ["OBS mode 1920×1080", () => setObs(true, OBS_SIZES["1920×1080"])], ["OBS mode 1920×1080, green backdrop", () => setObs(true, OBS_SIZES["1920×1080"], "green")]]), [document.body.classList.contains("fs") ? "Leave full screen" : "Full screen (whole display)", toggleFs], [document.body.classList.contains("auto") ? "Always show top and bottom bars" : "Auto-hide top and bottom bars", () => setAuto(!document.body.classList.contains("auto"))], [document.body.classList.contains("zen") ? "Exit zen mode" : "Zen mode (hide bars)", () => setZen(!document.body.classList.contains("zen"))]]); });
 $("#onair").onclick = () => window.feed.openOnAir(); $("#obs").onclick = () => setObs(!obsOn()); $("#bareall").onclick = bareAll; $("#fs").onclick = toggleFs; $("#zen").onclick = () => setZen(true);
@@ -209,6 +209,49 @@ const custom = () => setBackdrop([$("#bgc1").value, $("#bgc2").value, +$("#bga")
 $("#bgreset").onclick = () => setBackdrop(null);
 $("#backdrop").onclick = showBackdrop;
 try { const c = JSON.parse(localStorage.bg || "null"); if (c) setBackdrop(c, false); } catch {}
+
+// ---- schedule: at the start time a tile switches to a page, at the end it returns to what it showed ----
+const DAYN = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]; let slots = []; const slotNow = () => (window.__now ? new Date(window.__now) : new Date());
+const mins = (hm) => +hm.slice(0, 2) * 60 + +hm.slice(3);
+function slotActive(x, d = slotNow()) {
+  const m = d.getHours() * 60 + d.getMinutes(), a = mins(x.start), b = mins(x.end), day = d.getDay(), prev = (day + 6) % 7, has = (n) => !x.days.length || x.days.includes(n);
+  return a < b ? has(day) && m >= a && m < b : (has(day) && m >= a) || (has(prev) && m < b);   // overnight slots belong to the day they start on
+}
+const saveSlots = () => window.feed.saveSchedule(slots);
+function runSlots() {
+  let changed = false;
+  for (const x of slots) {
+    const p = wins.get(x.tile), on = slotActive(x), live = !!x.home; if (!p || !p.isReady() || on === live) continue;
+    if (on) { x.home = p.t.url; p.wv.loadURL(x.url); if (x.unmute && !holds.panic) setMuted(p, false); }
+    else { if (x.unmute) setMuted(p, true); p.wv.loadURL(x.home); x.home = null; }
+    changed = true;
+  }
+  if (changed) { saveSlots(); if ($("#sdlg").open) drawSlots(); }
+}
+function drawSlots() {
+  const L = $("#slist"); L.innerHTML = ""; const nm = (id) => { const p = wins.get(id); return p ? p.t.name : "(removed window)"; };
+  const st = $("#stile"); st.innerHTML = ""; wins.forEach((p) => st.append(el("option", { value: p.t.id, textContent: p.t.name })));
+  if (!slots.length) L.append(el("small", { textContent: "No slots yet." }));
+  for (const x of slots) {
+    const days = !x.days.length || x.days.length === 7 ? "every day" : x.days.map((d) => DAYN[d]).join(" "), host = (() => { try { return new URL(x.url).host; } catch { return x.url; } })();
+    L.append(el("div", { className: "sitem" + (x.home ? " live" : "") }, el("span", { className: "linfo" }, el("b", { textContent: `${x.start}–${x.end}  ${nm(x.tile)}` }), el("small", { textContent: `${host} · ${days}${x.unmute ? " · unmuted" : ""}` })),
+      el("button", { type: "button", textContent: "Remove", onclick: () => { const p = wins.get(x.tile); if (x.home && p && p.isReady()) p.wv.loadURL(x.home); slots = slots.filter((y) => y !== x); saveSlots(); drawSlots(); } })));
+  }
+  $("#snow").textContent = "Now " + slotNow().toTimeString().slice(0, 5);
+}
+function showSchedule() {
+  const D = $("#sdays"); if (!D.children.length) [1, 2, 3, 4, 5, 6, 0].forEach((n) => D.append(el("label", {}, el("input", { type: "checkbox", value: n, checked: true }), DAYN[n])));
+  drawSlots(); $("#sdlg").showModal();
+}
+$("#sadd").onclick = () => {
+  let u = normUrl($("#surl").value); const tile = $("#stile").value, a = $("#sfrom").value, b = $("#sto").value;
+  if (!tile || !u || !a || !b || a === b) { $("#snow").textContent = "Pick a window, a page and two different times."; return; }
+  const days = [...document.querySelectorAll("#sdays input:checked")].map((c) => +c.value);
+  slots.push({ id: [...crypto.getRandomValues(new Uint8Array(6))].map((n) => n.toString(16).padStart(2, "0")).join(""), tile, url: u, start: a, end: b, days: days.length === 7 ? [] : days, unmute: $("#sunm").checked, label: "", home: null });
+  $("#surl").value = ""; saveSlots(); runSlots(); drawSlots();
+};
+$("#sched").onclick = showSchedule;
+window.feed.loadSchedule().then((l) => { slots = l.filter((x) => true); setTimeout(runSlots, 2500); setInterval(runSlots, 15000); });
 
 // "loft": mismatched sizes scattered like different monitors on a wall, not an even grid
 const LOFT = { 1: [[.18, .1, .64, .78]], 2: [[.04, .1, .56, .76], [.64, .2, .32, .5]],

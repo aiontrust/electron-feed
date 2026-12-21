@@ -44,6 +44,12 @@ Any window can drop its title bar and nav bar and become just the picture inside
 - **Maximize (▢ or double-click)** fills the Electron Feed desk only. It never takes over the display. Double-click again to restore. Names stay on the taskbar, not on the frames.
 - **Full screen (`⛶` on the top bar, or the desk right-click menu)** makes the whole app fill the display. `Esc` leaves it.
 
+## Schedule
+
+**🗓 Schedule** (or right-click the desk → *Schedule…*) sets timed programming. A slot names a window, a page, a start and end time, the days it runs, and whether to unmute the window while it plays. At the start time that window opens the page; at the end it goes back to what it was showing, and re-mutes if the slot had unmuted it. Use one window for a live feed and a slot for a film or show at night, and the live feed returns when it ends. Overnight slots (such as 22:00–02:00) work and belong to the day they start on.
+
+It uses this computer's clock, runs only while Electron Feed is open, and is saved in your user data folder. If you open the app in the middle of a slot, the slot is already playing. Windows sent to another monitor aren't scheduled. Panic mute (F10) wins: a slot won't unmute a window while it's held.
+
 ## Backdrop
 
 **🎨 Backdrop** (or right-click the desk → *Backdrop colors…*) sets the background behind the windows: eight gradient presets (Sky, Dusk, Amber, Mint, Slate, Midnight, Plum, Paper) or your own two colors and an angle. It is remembered, and it shows in OBS mode too, so with OBS capturing the whole window it is exactly what the stream shows. Choosing the green-key OBS mode still gives plain green. *Default* restores the original look.
