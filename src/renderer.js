@@ -227,6 +227,7 @@ function runSlots() {
     changed = true;
   }
   if (changed) { saveSlots(); if ($("#sdlg").open) drawSlots(); }
+  drawBanner();
 }
 function drawSlots() {
   const L = $("#slist"); L.innerHTML = ""; const nm = (id) => { const p = wins.get(id); return p ? p.t.name : "(removed window)"; };
@@ -234,8 +235,8 @@ function drawSlots() {
   if (!slots.length) L.append(el("small", { textContent: "No slots yet." }));
   for (const x of slots) {
     const days = !x.days.length || x.days.length === 7 ? "every day" : x.days.map((d) => DAYN[d]).join(" "), host = (() => { try { return new URL(x.url).host; } catch { return x.url; } })();
-    L.append(el("div", { className: "sitem" + (x.home ? " live" : "") }, el("span", { className: "linfo" }, el("b", { textContent: `${x.start}–${x.end}  ${nm(x.tile)}` }), el("small", { textContent: `${host} · ${days}${x.unmute ? " · unmuted" : ""}` })),
-      el("button", { type: "button", textContent: "Remove", onclick: () => { const p = wins.get(x.tile); if (x.home && p && p.isReady()) p.wv.loadURL(x.home); slots = slots.filter((y) => y !== x); saveSlots(); drawSlots(); } })));
+    L.append(el("div", { className: "sitem" + (x.home ? " live" : "") }, el("span", { className: "linfo" }, el("b", { textContent: `${x.start}–${x.end}  ${x.label || nm(x.tile)}` }), el("small", { textContent: `${x.label ? nm(x.tile) + " · " : ""}${host} · ${days}${x.unmute ? " · unmuted" : ""}` })),
+      el("button", { type: "button", textContent: "Remove", onclick: () => { const p = wins.get(x.tile); if (x.home && p && p.isReady()) p.wv.loadURL(x.home); slots = slots.filter((y) => y !== x); saveSlots(); drawSlots(); drawBanner(); } })));
   }
   $("#snow").textContent = "Now " + slotNow().toTimeString().slice(0, 5);
 }
@@ -247,11 +248,35 @@ $("#sadd").onclick = () => {
   let u = normUrl($("#surl").value); const tile = $("#stile").value, a = $("#sfrom").value, b = $("#sto").value;
   if (!tile || !u || !a || !b || a === b) { $("#snow").textContent = "Pick a window, a page and two different times."; return; }
   const days = [...document.querySelectorAll("#sdays input:checked")].map((c) => +c.value);
-  slots.push({ id: [...crypto.getRandomValues(new Uint8Array(6))].map((n) => n.toString(16).padStart(2, "0")).join(""), tile, url: u, start: a, end: b, days: days.length === 7 ? [] : days, unmute: $("#sunm").checked, label: "", home: null });
-  $("#surl").value = ""; saveSlots(); runSlots(); drawSlots();
+  slots.push({ id: [...crypto.getRandomValues(new Uint8Array(6))].map((n) => n.toString(16).padStart(2, "0")).join(""), tile, url: u, start: a, end: b, days: days.length === 7 ? [] : days, unmute: $("#sunm").checked, label: $("#stitle").value.trim().slice(0, 60), home: null });
+  $("#stitle").value = "";
+  $("#surl").value = ""; saveSlots(); runSlots(); drawSlots(); drawBanner();
 };
+// banner: NOW / NEXT lines from the schedule, crawling when they don't fit
+const fmt12 = (hm) => { let h = +hm.slice(0, 2); const ap = h >= 12 ? "PM" : "AM"; h = h % 12 || 12; return `${h}:${hm.slice(3)} ${ap}`; };
+function nextStart(x, now) {
+  for (let o = 0; o < 8; o++) { const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + o, +x.start.slice(0, 2), +x.start.slice(3)); if (d > now && (!x.days.length || x.days.includes(d.getDay()))) return d; }
+  return null;
+}
+function drawBanner() {
+  const B = $("#banner"), now = slotNow(); let on = true; try { on = localStorage.ban !== "0"; } catch {}
+  const title = (x) => x.label || (wins.get(x.tile) ? wins.get(x.tile).t.name : "Programming"), parts = [];
+  slots.filter((x) => slotActive(x, now)).forEach((x) => parts.push(`<span class="now">Now playing: ${esc(title(x))}</span> <small>until ${fmt12(x.end)}</small>`));
+  const today = now.toDateString(), tmr = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1).toDateString();
+  slots.map((x) => [x, nextStart(x, now)]).filter((a) => a[1]).sort((a, b) => a[1] - b[1]).slice(0, 4).forEach(([x, d]) => {
+    const when = d.toDateString() === today ? "" : d.toDateString() === tmr ? "Tomorrow " : DAYN[d.getDay()] + " "; parts.push(`Next: ${when}${fmt12(x.start)} ${esc(title(x))}`); });
+  const show = on && parts.length > 0, was = document.body.classList.contains("ban"); B.hidden = !show; document.body.classList.toggle("ban", show);
+  if (show !== was) dispatchEvent(new Event("resize"));
+  if (!show) return;
+  const T = $("#bantrack"), html = parts.join('<span class="sep">◆</span>');
+  if (T.dataset.h !== html) { T.dataset.h = html; T.innerHTML = html; T.classList.remove("crawl"); }
+  requestAnimationFrame(() => { const over = T.scrollWidth > $("#banclip").clientWidth; T.classList.toggle("crawl", over); if (over) T.style.setProperty("--bandur", Math.max(20, Math.round(T.scrollWidth / 70)) + "s"); });
+}
+const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+{ let on = true; try { on = localStorage.ban !== "0"; } catch {} $("#sban").checked = on; }
+$("#sban").onchange = () => { try { localStorage.ban = $("#sban").checked ? "1" : "0"; } catch {} drawBanner(); };
 $("#sched").onclick = showSchedule;
-window.feed.loadSchedule().then((l) => { slots = l.filter((x) => true); setTimeout(runSlots, 2500); setInterval(runSlots, 15000); });
+window.feed.loadSchedule().then((l) => { slots = l; drawBanner(); setTimeout(runSlots, 2500); setInterval(runSlots, 15000); });
 
 // "loft": mismatched sizes scattered like different monitors on a wall, not an even grid
 const LOFT = { 1: [[.18, .1, .64, .78]], 2: [[.04, .1, .56, .76], [.64, .2, .32, .5]],

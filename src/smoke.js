@@ -67,18 +67,26 @@ module.exports = (win, { detached }) => {
           await ev(`document.querySelector("#sched").click()`); await wait(300);
           out.tileOptions = await ev(`[...document.querySelectorAll("#stile option")].map(o=>o.textContent)`);
           out.rejectsEmpty = await ev(`(document.querySelector("#sadd").click(), slots.length)`);
-          await ev(`(()=>{ const set=(q,v)=>document.querySelector(q).value=v; set("#stile", [...wins.values()].find(p=>p.t.name==="a").t.id); set("#surl","http://127.0.0.1:${port}/show"); set("#sfrom","20:00"); set("#sto","21:00"); document.querySelector("#sunm").checked=true; document.querySelectorAll("#sdays input").forEach(c=>c.checked=true); document.querySelector("#sadd").click(); return 0 })()`);
+          await ev(`(()=>{ const set=(q,v)=>document.querySelector(q).value=v; set("#stile", [...wins.values()].find(p=>p.t.name==="a").t.id); set("#surl","http://127.0.0.1:${port}/show"); set("#stitle","Night of the Living Dead"); set("#sfrom","20:00"); set("#sto","21:00"); document.querySelector("#sunm").checked=true; document.querySelectorAll("#sdays input").forEach(c=>c.checked=true); document.querySelector("#sadd").click(); return 0 })()`);
           await wait(1500);
           out.slots = await ev(`slots.length`); out.idleAt19 = await urlOf("a");
+          out.banner19 = await ev(`({hidden:document.querySelector("#banner").hidden, text:document.querySelector("#bantrack").textContent, ban:document.body.classList.contains("ban"), deskGap:Math.round(innerHeight-document.querySelector("#desk").getBoundingClientRect().bottom)})`);
           await ev(`(window.__now = new Date(2026,11,21,20,30).getTime(), runSlots(), 0)`); await wait(2000);
           out.liveAt2030 = await urlOf("a"); out.otherUntouched = await urlOf("b"); out.unmutedLive = !(await mutedOf("a")); out.listLive = await ev(`document.querySelectorAll(".sitem.live").length`);
+          if (process.env.FEED_SHOT) { await wait(300); fs.writeFileSync(process.env.FEED_SHOT, (await win.webContents.capturePage()).toPNG()); }
+          out.banner2030 = await ev(`document.querySelector("#bantrack").textContent`);
           out.persisted = JSON.parse(fs.readFileSync(path.join(app.getPath("userData"), "schedule.json"), "utf8")).map((x) => [x.start, x.end, !!x.home]);
           await ev(`(window.__now = new Date(2026,11,21,21,5).getTime(), runSlots(), 0)`); await wait(2000);
           out.backAt2105 = await urlOf("a"); out.remuted = await mutedOf("a");
           await ev(`(window.__now = new Date(2026,11,21,23,30).getTime(), runSlots(), 0)`); await wait(500);
           out.noChangeAfter = await urlOf("a");
           out.overnight = await ev(`(()=>{ const x={start:"22:00",end:"02:00",days:[1]}; const d=(day,h)=>{const t=new Date(2026,11,21+((day+7-1)%7),h,0); return slotActive(x,t)}; return [d(1,23), d(2,1), d(2,3), d(3,1)] })()`);
+          await ev(`(window.__now = new Date(2026,11,21,18,0).getTime(), document.querySelector("#sban").checked=false, document.querySelector("#sban").dispatchEvent(new Event("change")), 0)`);
+          out.bannerOff = await ev(`({hidden:document.querySelector("#banner").hidden, ban:document.body.classList.contains("ban")})`);
+          await ev(`(document.querySelector("#sban").checked=true, document.querySelector("#sban").dispatchEvent(new Event("change")), 0)`);
+          out.bannerBack = await ev(`document.querySelector("#bantrack").textContent`);
           out.removedBlank = await ev(`(document.querySelector(".sitem button").click(), slots.length)`);
+          out.bannerGone = await ev(`document.querySelector("#banner").hidden`);
         } else if (phase === "preset") {
           await wait(1500);
           out.presets = await ev(`[...document.querySelector("#preset").options].map(o=>o.textContent).filter(t=>t.startsWith("—")).length`);

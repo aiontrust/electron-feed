@@ -112,3 +112,14 @@ body.bgset:not(.obs-green) #desk{background:var(--deskbg)}
 .sitem.live b::before{content:"● ";color:#e8553a}
 .srow{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:.4rem 0} .srow select{max-width:11rem} .srow input[type=text],.srow #surl{flex:1;min-width:12rem}
 #sdays label{display:flex;align-items:center;gap:3px;font-size:.8rem}
+
+/* show-times banner: a TV-guide strip along the bottom of the desk; shows in OBS mode so the stream carries it */
+:root{--ban:0px}
+#banner{position:fixed;left:0;right:0;bottom:var(--task);height:34px;z-index:40;display:flex;align-items:stretch;background:linear-gradient(#17315c,#0c1c38);border-top:2px solid #6fa3e8;color:#f4ecd0;font:600 15px/34px ui-monospace,Menlo,Consolas,monospace;letter-spacing:.04em;text-transform:uppercase;overflow:hidden}
+#banner[hidden]{display:none}
+#bantag{flex:none;padding:0 14px;background:#e8553a;color:#fff;font-size:12px;letter-spacing:.14em;line-height:34px}
+#banclip{flex:1;min-width:0;overflow:hidden;position:relative} #bantrack{display:inline-block;white-space:nowrap;padding-left:18px} #bantrack.crawl{padding-left:100%;animation:bancrawl var(--bandur,40s) linear infinite}
+#bantrack .now{color:#ffd24a} #bantrack .sep{color:#6fa3e8;margin:0 14px}
+@keyframes bancrawl{to{transform:translateX(-100%)}}
+body.ban #desk{bottom:calc(var(--task) + 34px)}
+.srow label{display:flex;align-items:center;gap:6px;margin:0} .srow input[type=checkbox],#sdays input{width:auto;margin:0;flex:none} .srow input[type=time]{margin:0}

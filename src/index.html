@@ -23,6 +23,7 @@
 </header>
 <div id="hotTop"></div><div id="hotBot"></div>
 <div id="desk"><div id="empty">Move the mouse to the top edge and press + Tile. Log in once inside it, and it stays signed in.</div></div>
+<div id="banner" hidden><span id="bantag">ON AIR GUIDE</span><div id="banclip"><div id="bantrack"></div></div></div>
 <div id="tasks"></div>
 
 <dialog id="bgdlg"><form method="dialog">
@@ -43,8 +44,10 @@
  <small>At the start time the chosen window opens the page below; at the end time it goes back to what it was showing. Times use this computer's clock and only run while Electron Feed is open. Windows sent to another monitor are not scheduled.</small>
  <div id="slist"></div>
  <div class="srow"><select id="stile"></select><input id="surl" placeholder="Page to show (https://…)" spellcheck="false"></div>
+ <div class="srow"><input id="stitle" placeholder="Show title for the banner (optional)" maxlength="60" spellcheck="false"></div>
  <div class="srow"><label>From <input type="time" id="sfrom" value="20:00"></label><label>To <input type="time" id="sto" value="21:00"></label><label><input type="checkbox" id="sunm"> Unmute during</label></div>
  <div class="srow" id="sdays"></div>
+ <div class="srow"><label><input type="checkbox" id="sban" checked> Show the show-times banner along the bottom</label></div>
  <div class="row" style="margin-top:.5rem"><span id="snow" style="margin-right:auto"></span><button type="button" id="sadd">Add slot</button><button value="x">Close</button></div>
 </form></dialog>
 <dialog id="ldlg"><form method="dialog">

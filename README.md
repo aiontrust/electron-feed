@@ -50,6 +50,8 @@ Any window can drop its title bar and nav bar and become just the picture inside
 
 It uses this computer's clock, runs only while Electron Feed is open, and is saved in your user data folder. If you open the app in the middle of a slot, the slot is already playing. Windows sent to another monitor aren't scheduled. Panic mute (F10) wins: a slot won't unmute a window while it's held.
 
+**Show-times banner.** Give a slot a title and a TV-guide strip appears along the bottom of the desk: *Now playing: Night of the Living Dead until 9:00 PM ◆ Next: 9:00 PM Nosferatu*. It crawls when the line is too long, hides itself when nothing is scheduled, and shows in OBS mode, so the stream carries it. Turn it off with the checkbox in the Schedule window.
+
 ## Backdrop
 
 **🎨 Backdrop** (or right-click the desk → *Backdrop colors…*) sets the background behind the windows: eight gradient presets (Sky, Dusk, Amber, Mint, Slate, Midnight, Plum, Paper) or your own two colors and an angle. It is remembered, and it shows in OBS mode too, so with OBS capturing the whole window it is exactly what the stream shows. Choosing the green-key OBS mode still gives plain green. *Default* restores the original look.
