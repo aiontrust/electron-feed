@@ -184,8 +184,31 @@ addEventListener("keydown", (e) => { if (e.key === "F9") { e.preventDefault(); s
 $("#desk").addEventListener("contextmenu", (e) => { if (e.target !== $("#desk")) return; e.preventDefault();
   menu(e, [["Add tile…", () => $("#add").click()], ["Wall layout", () => arrange("wall")], ["Loft layout (scattered)", () => arrange("loft")], ["Even grid", () => arrange("tile")], ["Cascade windows", () => arrange("cascade")],
     ["Hide / show all title bars", bareAll], ["Layouts: save or restore windows…", () => showLayouts()], ["On-air panel (what is audible)", () => window.feed.openOnAir()], [holds.panic ? "Panic mute: restore sound (F10)" : "Panic mute everything (F10)", panicMute],
+    ["Backdrop colors…", showBackdrop],
     ...(obsOn() ? [["Leave OBS mode", () => setObs(false)]] : [["OBS mode 1280×720", () => setObs(true, OBS_SIZES["1280×720"])], ["OBS mode 1920×1080", () => setObs(true, OBS_SIZES["1920×1080"])], ["OBS mode 1920×1080, green backdrop", () => setObs(true, OBS_SIZES["1920×1080"], "green")]]), [document.body.classList.contains("fs") ? "Leave full screen" : "Full screen (whole display)", toggleFs], [document.body.classList.contains("auto") ? "Always show top and bottom bars" : "Auto-hide top and bottom bars", () => setAuto(!document.body.classList.contains("auto"))], [document.body.classList.contains("zen") ? "Exit zen mode" : "Zen mode (hide bars)", () => setZen(!document.body.classList.contains("zen"))]]); });
 $("#onair").onclick = () => window.feed.openOnAir(); $("#obs").onclick = () => setObs(!obsOn()); $("#bareall").onclick = bareAll; $("#fs").onclick = toggleFs; $("#zen").onclick = () => setZen(true);
+
+// backdrop: gradient or colors behind the windows; applies in OBS mode too (green key still wins)
+const BACKDROPS = { "Sky": ["#cfe8ff", "#7fb6e6", 160], "Dusk": ["#2b3a67", "#c9748a", 160], "Amber": ["#f3d9a4", "#c98a3c", 160], "Mint": ["#d4f2e4", "#6fb89a", 160], "Slate": ["#3a4452", "#1a1f27", 160], "Midnight": ["#0f1a33", "#02040a", 160], "Plum": ["#4a2c5a", "#14081c", 160], "Paper": ["#f4f1ea", "#d9d3c4", 160] };
+function setBackdrop(c, save = true) {
+  const b = document.body;
+  if (!c) { b.classList.remove("bgset"); b.style.removeProperty("--deskbg"); if (save) try { delete localStorage.bg; } catch {} }
+  else { b.style.setProperty("--deskbg", `linear-gradient(${c[2]}deg,${c[0]},${c[1]})`); b.classList.add("bgset"); if (save) try { localStorage.bg = JSON.stringify(c); } catch {} }
+  document.querySelectorAll("#bgsw button").forEach((x) => x.classList.toggle("on", !!c && BACKDROPS[x.textContent] && BACKDROPS[x.textContent].join() === c.join()));
+}
+function showBackdrop() {
+  const sw = $("#bgsw"); sw.innerHTML = "";
+  for (const [n, c] of Object.entries(BACKDROPS)) { const x = document.createElement("button"); x.type = "button"; x.textContent = n; x.style.background = `linear-gradient(${c[2]}deg,${c[0]},${c[1]})`;
+    x.onclick = () => { $("#bgc1").value = c[0]; $("#bgc2").value = c[1]; $("#bga").value = c[2]; setBackdrop(c); }; sw.appendChild(x); }
+  let cur = null; try { cur = JSON.parse(localStorage.bg || "null"); } catch {}
+  if (cur) { $("#bgc1").value = cur[0]; $("#bgc2").value = cur[1]; $("#bga").value = cur[2]; }
+  setBackdrop(cur, false); $("#bgdlg").showModal();
+}
+const custom = () => setBackdrop([$("#bgc1").value, $("#bgc2").value, +$("#bga").value]);
+["#bgc1", "#bgc2", "#bga"].forEach((q) => $(q).addEventListener("input", custom));
+$("#bgreset").onclick = () => setBackdrop(null);
+$("#backdrop").onclick = showBackdrop;
+try { const c = JSON.parse(localStorage.bg || "null"); if (c) setBackdrop(c, false); } catch {}
 
 // "loft": mismatched sizes scattered like different monitors on a wall, not an even grid
 const LOFT = { 1: [[.18, .1, .64, .78]], 2: [[.04, .1, .56, .76], [.64, .2, .32, .5]],

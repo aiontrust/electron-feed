@@ -44,6 +44,10 @@ Any window can drop its title bar and nav bar and become just the picture inside
 - **Maximize (▢ or double-click)** fills the Electron Feed desk only. It never takes over the display. Double-click again to restore. Names stay on the taskbar, not on the frames.
 - **Full screen (`⛶` on the top bar, or the desk right-click menu)** makes the whole app fill the display. `Esc` leaves it.
 
+## Backdrop
+
+**🎨 Backdrop** (or right-click the desk → *Backdrop colors…*) sets the background behind the windows: eight gradient presets (Sky, Dusk, Amber, Mint, Slate, Midnight, Plum, Paper) or your own two colors and an angle. It is remembered, and it shows in OBS mode too, so with OBS capturing the whole window it is exactly what the stream shows. Choosing the green-key OBS mode still gives plain green. *Default* restores the original look.
+
 ## OBS mode (one source for the whole wall)
 
 `● OBS` on the top bar, **F9**, or the desk right-click menu puts the app in a fixed 16:9 canvas (1280×720 by default; 1920×1080 from the menu). The window can't be resized, the bars are hidden and the backdrop is plain black, or chroma green if you pick "green backdrop". A canvas bigger than your screen is scaled down to fit and says so. **F9** or **Esc** leaves it.

@@ -8,6 +8,7 @@
  <button id="tile" title="Hang screens in tidy aligned rows, like a monitor wall">▤ Wall</button>
  <button id="grid" title="Scatter at mixed sizes, like a loft full of mismatched monitors">▦ Loft</button>
  <button id="cascade" title="Stack with offset">❐ Cascade</button>
+ <button id="backdrop" title="Pick the background behind the windows (gradients or your own colors)">🎨 Backdrop</button>
  <button id="ambient" title="Glow, scanlines and vignette">✨ Ambient</button>
  <button id="bareall" title="Hide or show every title bar">▣ Bare</button>
  <button id="dock" title="Auto-hide this bar and the taskbar; move the mouse to the top or bottom edge to bring them back">⇥ Auto-hide</button>
@@ -22,6 +23,14 @@
 <div id="hotTop"></div><div id="hotBot"></div>
 <div id="desk"><div id="empty">Move the mouse to the top edge and press + Tile. Log in once inside it, and it stays signed in.</div></div>
 <div id="tasks"></div>
+
+<dialog id="bgdlg"><form method="dialog">
+ <h3>Backdrop</h3>
+ <div id="bgsw"></div>
+ <div class="row bgrow"><label>From <input type="color" id="bgc1" value="#cfe8ff"></label><label>To <input type="color" id="bgc2" value="#7fb6e6"></label><label>Angle <input type="range" id="bga" min="0" max="360" value="160"></label></div>
+ <small>Applies behind the windows, in OBS mode too, so it is what the stream shows. The green key choice in OBS mode still wins when picked.</small>
+ <div class="row"><button type="button" id="bgreset">Default</button><button value="x">Done</button></div>
+</form></dialog>
 
 <dialog id="ddlg"><form method="dialog">
  <h3>Send to which screen?</h3><div id="dlist"></div>

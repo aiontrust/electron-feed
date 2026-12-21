@@ -39,6 +39,24 @@ module.exports = (win, { detached }) => {
           const id = tilesFile()[0].id; const c = await session.fromPartition("persist:tile-" + id).cookies.get({ name: "who" }); out.cookieBackAfterRestore = c.length > 0;
           out.stillBare = await ev(`[...document.querySelectorAll(".win")].map(w=>w.classList.contains("bare"))`);
           const list = await ev(`window.feed.listLayouts()`); out.autosAfter = list.filter((x) => x.id && x.auto).length;
+        } else if (phase === "backdrop") {
+          await wait(1500);
+          const bg = () => ev(`getComputedStyle(document.querySelector("#desk")).backgroundImage`);
+          out.default = await bg();
+          await ev(`document.querySelector("#backdrop").click()`); await wait(300);
+          out.open = await ev(`document.querySelector("#bgdlg").open`);
+          out.swatches = await ev(`document.querySelectorAll("#bgsw button").length`);
+          await ev(`[...document.querySelectorAll("#bgsw button")].find(b=>b.textContent==="Sky").click()`); await wait(200);
+          out.sky = await bg(); out.skyOn = await ev(`document.querySelector("#bgsw button.on").textContent`);
+          await ev(`(()=>{const c=document.querySelector("#bgc1");c.value="#ff0000";c.dispatchEvent(new Event("input"));return 0})()`); await wait(200);
+          out.custom = await bg(); out.saved = await ev(`localStorage.bg`);
+          await ev(`(window.feed.obsMode(true,1280,720), document.body.classList.add("obs","zen"), 0)`); await wait(400);
+          out.obsKeeps = await bg();
+          await ev(`(document.body.classList.add("obs-green"), 0)`); await wait(200);
+          out.green = await ev(`getComputedStyle(document.querySelector("#desk")).backgroundColor`);
+          await ev(`(document.body.classList.remove("obs-green","obs","zen"), window.feed.obsMode(false), 0)`); await wait(300);
+          await ev(`document.querySelector("#bgreset").click()`); await wait(200);
+          out.reset = await bg(); out.cleared = await ev(`localStorage.bg === undefined && !document.body.classList.contains("bgset")`);
         } else if (phase === "preset") {
           await wait(1500);
           out.presets = await ev(`[...document.querySelector("#preset").options].map(o=>o.textContent).filter(t=>t.startsWith("—")).length`);

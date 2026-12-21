@@ -98,6 +98,10 @@ body.single.bare.f-panel #stage{inset:6px 6px 12px 6px;overflow:hidden}
 body.obs #desk{background:#000} body.obs.obs-green #desk{background:#00b140}
 body.obs.ambient #desk{background:#000} body.obs.obs-green.ambient #desk{background:#00b140}
 body.obs #hotTop,body.obs #hotBot{display:none}
+/* chosen backdrop: wins over the default, ambient and OBS dark; the OBS green key still wins */
+body.bgset:not(.obs-green) #desk{background:var(--deskbg)}
+#bgsw{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:.6rem 0} #bgsw button{height:44px;border:2px solid #3a3226;border-radius:6px;cursor:pointer;padding:0;color:#0008;font-size:.7rem} #bgsw button.on{border-color:#ffb347}
+.bgrow{gap:12px;align-items:center;margin-bottom:.4rem} .bgrow input[type=color]{vertical-align:middle;width:42px;height:26px;padding:0;border:0;background:none}
 
 /* layouts dialog */
 #llist{max-height:46vh;overflow:auto;margin:.6rem 0} .lrow{display:flex;gap:6px;align-items:center;padding:6px 0;border-bottom:1px solid #2a241c}
