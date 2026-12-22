@@ -56,7 +56,7 @@ function cleanSlots(a) {
     if (!x || !ID_RE.test(String(x.id)) || !ID_RE.test(String(x.tile)) || !HM.test(String(x.start)) || !HM.test(String(x.end)) || x.start === x.end) return null;
     let u; try { u = new URL(String(x.url)); } catch { return null; } if (!/^https?:$/.test(u.protocol)) return null;
     let home = null; try { const h = new URL(String(x.home)); if (/^https?:$/.test(h.protocol)) home = h.href; } catch {}
-    return { id: String(x.id), tile: String(x.tile), url: u.href, start: String(x.start), end: String(x.end), days: [0, 1, 2, 3, 4, 5, 6].filter((d) => Array.isArray(x.days) && x.days.includes(d)), unmute: !!x.unmute, label: String(x.label || "").slice(0, 60), home };
+    return { id: String(x.id), tile: String(x.tile), url: u.href, start: String(x.start), end: String(x.end), days: [0, 1, 2, 3, 4, 5, 6].filter((d) => Array.isArray(x.days) && x.days.includes(d)), unmute: !!x.unmute, spawn: !!x.spawn, show: ["front", "max"].includes(x.show) ? x.show : "", label: String(x.label || "").slice(0, 60), home };
   }).filter(Boolean);
 }
 ipcMain.handle("schedule:load", (e) => { if (!fromMain(e)) return []; try { return cleanSlots(JSON.parse(fs.readFileSync(SCHED(), "utf8"))); } catch { return []; } });

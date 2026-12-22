@@ -46,9 +46,12 @@ Any window can drop its title bar and nav bar and become just the picture inside
 
 ## Schedule
 
-**🗓 Schedule** (or right-click the desk → *Schedule…*) sets timed programming. A slot names a window, a page, a start and end time, the days it runs, and whether to unmute the window while it plays. At the start time that window opens the page; at the end it goes back to what it was showing, and re-mutes if the slot had unmuted it. Use one window for a live feed and a slot for a film or show at night, and the live feed returns when it ends. Overnight slots (such as 22:00–02:00) work and belong to the day they start on.
+**🗓 Schedule** (or right-click the desk → *Schedule…*) sets timed programming. A slot has a page, a start and end time, the days it runs, an optional title and whether to unmute during it. Pick what it plays in:
 
-It uses this computer's clock, runs only while Electron Feed is open, and is saved in your user data folder. If you open the app in the middle of a slot, the slot is already playing. Windows sent to another monitor aren't scheduled. Panic mute (F10) wins: a slot won't unmute a window while it's held.
+- **＋ New window** (the default): a window opens for the show, comes to the front and closes when it ends. It appears in the taskbar like any other window. If you close it yourself during the show it stays closed until the next one.
+- **An existing window**: at the start it shows the page, and at the end it goes back to what it was showing. A choice sets how it starts: *Bring to front*, *Bring to front, full size* (put back to its old size at the end) or *Just switch the page*.
+
+Overnight slots (such as 22:00–02:00) work and belong to the day they start on. It uses this computer's clock, runs only while Electron Feed is open, and is saved in your user data folder. If you open the app in the middle of a slot, the slot is already playing. Windows sent to another monitor aren't scheduled. Panic mute (F10) wins: a slot won't unmute a window while it's held. If a slot's window was removed, the slot is marked with a warning and can't run.
 
 **Show-times banner.** Give a slot a title and a TV-guide strip appears along the bottom of the desk: *Now playing: Night of the Living Dead until 9:00 PM ◆ Next: 9:00 PM Nosferatu*. It crawls when the line is too long, hides itself when nothing is scheduled, and shows in OBS mode, so the stream carries it. Turn it off with the checkbox in the Schedule window.
 

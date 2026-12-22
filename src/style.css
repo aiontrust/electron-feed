@@ -123,3 +123,4 @@ body.bgset:not(.obs-green) #desk{background:var(--deskbg)}
 @keyframes bancrawl{to{transform:translateX(-100%)}}
 body.ban #desk{bottom:calc(var(--task) + 34px)}
 .srow label{display:flex;align-items:center;gap:6px;margin:0} .srow input[type=checkbox],#sdays input{width:auto;margin:0;flex:none} .srow input[type=time]{margin:0}
+.sitem.gone small{color:#e8553a} .sitem.gone b{opacity:.6}

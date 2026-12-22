@@ -218,12 +218,32 @@ function slotActive(x, d = slotNow()) {
   return a < b ? has(day) && m >= a && m < b : (has(day) && m >= a) || (has(prev) && m < b);   // overnight slots belong to the day they start on
 }
 const saveSlots = () => window.feed.saveSchedule(slots);
+const slotRun = {};   // slot id -> "live" | "dismissed", for new-window slots (this run only)
+const isLive = (x) => x.spawn ? slotRun[x.id] === "live" && wins.has(x.tile) : !!x.home;
+function closeSpawned(p) { p.task.remove(); p.el.remove(); wins.delete(p.t.id); if (focused === p) focused = null; renumber(); wins.forEach(apply); persist(true); $("#empty").hidden = wins.size > 0; }
+function spawnSlot(x) {
+  const d = desk(), host = (() => { try { return new URL(x.url).host; } catch { return "Show"; } })();
+  const p = openTile({ id: x.tile, name: (x.label || host).slice(0, 60), url: x.url, look: "bare", frame: FRAMES[wins.size % FRAMES.length],
+    g: { x: Math.round(d.width * .2), y: Math.round(d.height * .1), w: Math.round(d.width * .6), h: Math.round(d.height * .7), min: false, max: x.show === "max" } });
+  p.wv.addEventListener("dom-ready", () => setMuted(p, !x.unmute || !!holds.panic), { once: true });
+  focus(p); return p;
+}
 function runSlots() {
   let changed = false;
   for (const x of slots) {
-    const p = wins.get(x.tile), on = slotActive(x), live = !!x.home; if (!p || !p.isReady() || on === live) continue;
-    if (on) { x.home = p.t.url; p.wv.loadURL(x.url); if (x.unmute && !holds.panic) setMuted(p, false); }
-    else { if (x.unmute) setMuted(p, true); p.wv.loadURL(x.home); x.home = null; }
+    const on = slotActive(x), p = wins.get(x.tile);
+    if (x.spawn) {   // a window that opens for the show and closes when it ends
+      if (on) {
+        if (p) { if (!slotRun[x.id]) slotRun[x.id] = "live"; }                    // already open (restored after a restart)
+        else if (slotRun[x.id] === "live") slotRun[x.id] = "dismissed";             // you closed it during the show: leave it closed
+        else if (!slotRun[x.id]) { spawnSlot(x); slotRun[x.id] = "live"; changed = true; }
+      } else { if (p) { closeSpawned(p); changed = true; } delete slotRun[x.id]; }
+      continue;
+    }
+    const live = !!x.home; if (!p || !p.isReady() || on === live) continue;
+    if (on) { x.home = p.t.url; p.wv.loadURL(x.url); if (x.unmute && !holds.panic) setMuted(p, false);
+      if (x.show) { if (x.show === "max" && !p.t.g.max) { p.prev = { ...p.t.g }; p.t.g.max = true; p.slotMax = true; } focus(p); } }
+    else { if (x.unmute) setMuted(p, true); p.wv.loadURL(x.home); x.home = null; if (p.slotMax) { p.t.g.max = false; p.slotMax = false; apply(p); persist(); } }
     changed = true;
   }
   if (changed) { saveSlots(); if ($("#sdlg").open) drawSlots(); }
@@ -231,12 +251,14 @@ function runSlots() {
 }
 function drawSlots() {
   const L = $("#slist"); L.innerHTML = ""; const nm = (id) => { const p = wins.get(id); return p ? p.t.name : "(removed window)"; };
-  const st = $("#stile"); st.innerHTML = ""; wins.forEach((p) => st.append(el("option", { value: p.t.id, textContent: p.t.name })));
+  const st = $("#stile"), keep = st.value || "__new"; st.innerHTML = ""; st.append(el("option", { value: "__new", textContent: "＋ New window (opens for the show)" })); wins.forEach((p) => st.append(el("option", { value: p.t.id, textContent: p.t.name })));
+  st.value = [...st.options].some((o) => o.value === keep) ? keep : "__new";
   if (!slots.length) L.append(el("small", { textContent: "No slots yet." }));
   for (const x of slots) {
-    const days = !x.days.length || x.days.length === 7 ? "every day" : x.days.map((d) => DAYN[d]).join(" "), host = (() => { try { return new URL(x.url).host; } catch { return x.url; } })();
-    L.append(el("div", { className: "sitem" + (x.home ? " live" : "") }, el("span", { className: "linfo" }, el("b", { textContent: `${x.start}–${x.end}  ${x.label || nm(x.tile)}` }), el("small", { textContent: `${x.label ? nm(x.tile) + " · " : ""}${host} · ${days}${x.unmute ? " · unmuted" : ""}` })),
-      el("button", { type: "button", textContent: "Remove", onclick: () => { const p = wins.get(x.tile); if (x.home && p && p.isReady()) p.wv.loadURL(x.home); slots = slots.filter((y) => y !== x); saveSlots(); drawSlots(); drawBanner(); } })));
+    const days = !x.days.length || x.days.length === 7 ? "every day" : x.days.map((d) => DAYN[d]).join(" "), host = (() => { try { return new URL(x.url).host; } catch { return x.url; } })(), gone = !x.spawn && !wins.has(x.tile);
+    const where = x.spawn ? "new window" : nm(x.tile);
+    L.append(el("div", { className: "sitem" + (isLive(x) ? " live" : "") + (gone ? " gone" : "") }, el("span", { className: "linfo" }, el("b", { textContent: `${x.start}–${x.end}  ${x.label || where}` }), el("small", { textContent: gone ? "⚠ That window was removed, so this slot can't run. Remove it and add it again." : `${x.label ? where + " · " : ""}${host} · ${days}${x.unmute ? " · unmuted" : ""}` })),
+      el("button", { type: "button", textContent: "Remove", onclick: () => { const p = wins.get(x.tile); if (x.spawn) { if (p && slotRun[x.id]) closeSpawned(p); delete slotRun[x.id]; } else if (x.home && p && p.isReady()) { p.wv.loadURL(x.home); if (p.slotMax) { p.t.g.max = false; p.slotMax = false; apply(p); } } slots = slots.filter((y) => y !== x); saveSlots(); drawSlots(); drawBanner(); } })));
   }
   $("#snow").textContent = "Now " + slotNow().toTimeString().slice(0, 5);
 }
@@ -245,12 +267,12 @@ function showSchedule() {
   drawSlots(); $("#sdlg").showModal();
 }
 $("#sadd").onclick = () => {
-  let u = normUrl($("#surl").value); const tile = $("#stile").value, a = $("#sfrom").value, b = $("#sto").value;
+  let u = normUrl($("#surl").value); let tile = $("#stile").value; const a = $("#sfrom").value, b = $("#sto").value, spawn = tile === "__new";
   if (!tile || !u || !a || !b || a === b) { $("#snow").textContent = "Pick a window, a page and two different times."; return; }
+  if (spawn) tile = newId();
   const days = [...document.querySelectorAll("#sdays input:checked")].map((c) => +c.value);
-  slots.push({ id: [...crypto.getRandomValues(new Uint8Array(6))].map((n) => n.toString(16).padStart(2, "0")).join(""), tile, url: u, start: a, end: b, days: days.length === 7 ? [] : days, unmute: $("#sunm").checked, label: $("#stitle").value.trim().slice(0, 60), home: null });
-  $("#stitle").value = "";
-  $("#surl").value = ""; saveSlots(); runSlots(); drawSlots(); drawBanner();
+  slots.push({ id: newId(), tile, url: u, start: a, end: b, days: days.length === 7 ? [] : days, unmute: $("#sunm").checked, spawn, show: $("#sshow").value, label: $("#stitle").value.trim().slice(0, 60), home: null });
+  $("#stitle").value = ""; $("#surl").value = ""; saveSlots(); runSlots(); drawSlots(); drawBanner();
 };
 // banner: NOW / NEXT lines from the schedule, crawling when they don't fit
 const fmt12 = (hm) => { let h = +hm.slice(0, 2); const ap = h >= 12 ? "PM" : "AM"; h = h % 12 || 12; return `${h}:${hm.slice(3)} ${ap}`; };
@@ -261,7 +283,7 @@ function nextStart(x, now) {
 function drawBanner() {
   const B = $("#banner"), now = slotNow(); let on = true; try { on = localStorage.ban !== "0"; } catch {}
   const title = (x) => x.label || (wins.get(x.tile) ? wins.get(x.tile).t.name : "Programming"), parts = [];
-  slots.filter((x) => slotActive(x, now)).forEach((x) => parts.push(`<span class="now">Now playing: ${esc(title(x))}</span> <small>until ${fmt12(x.end)}</small>`));
+  slots.filter((x) => slotActive(x, now) && isLive(x)).forEach((x) => parts.push(`<span class="now">Now playing: ${esc(title(x))}</span> <small>until ${fmt12(x.end)}</small>`));
   const today = now.toDateString(), tmr = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1).toDateString();
   slots.map((x) => [x, nextStart(x, now)]).filter((a) => a[1]).sort((a, b) => a[1] - b[1]).slice(0, 4).forEach(([x, d]) => {
     const when = d.toDateString() === today ? "" : d.toDateString() === tmr ? "Tomorrow " : DAYN[d.getDay()] + " "; parts.push(`Next: ${when}${fmt12(x.start)} ${esc(title(x))}`); });

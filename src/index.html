@@ -41,9 +41,10 @@
 </form></dialog>
 <dialog id="sdlg"><form method="dialog">
  <h3>Schedule</h3>
- <small>At the start time the chosen window opens the page below; at the end time it goes back to what it was showing. Times use this computer's clock and only run while Electron Feed is open. Windows sent to another monitor are not scheduled.</small>
+ <small>At the start time the chosen window shows the page below and comes to the front; at the end it goes back to what it was showing. Choose "New window" to have one open for the show and close when it ends. Times use this computer's clock and only run while Electron Feed is open. Windows sent to another monitor are not scheduled.</small>
  <div id="slist"></div>
- <div class="srow"><select id="stile"></select><input id="surl" placeholder="Page to show (https://…)" spellcheck="false"></div>
+ <div class="srow"><select id="stile"></select><select id="sshow" title="What the window does when the slot starts"><option value="front">Bring to front</option><option value="max">Bring to front, full size</option><option value="">Just switch the page</option></select></div>
+ <div class="srow"><input id="surl" placeholder="Page to show (https://…)" spellcheck="false"></div>
  <div class="srow"><input id="stitle" placeholder="Show title for the banner (optional)" maxlength="60" spellcheck="false"></div>
  <div class="srow"><label>From <input type="time" id="sfrom" value="20:00"></label><label>To <input type="time" id="sto" value="21:00"></label><label><input type="checkbox" id="sunm"> Unmute during</label></div>
  <div class="srow" id="sdays"></div>

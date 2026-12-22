@@ -68,6 +68,42 @@ module.exports = (win, { detached }) => {
           await ev(`(document.body.classList.remove("obs-green","obs","zen"), window.feed.obsMode(false), 0)`); await wait(300);
           await ev(`document.querySelector("#bgreset").click()`); await wait(200);
           out.reset = await bg(); out.cleared = await ev(`localStorage.bg === undefined && !document.body.classList.contains("bgset")`);
+        } else if (phase === "spawn") {
+          await ev(`(async()=>{ for (const n of ["a","b"]) { document.querySelector("#add").click(); document.querySelector("#nm").value=n; document.querySelector("#url").value="http://127.0.0.1:${port}/"+n; document.querySelector("#ok").click(); await new Promise(r=>setTimeout(r,300)); } return 0 })()`);
+          await wait(2500);
+          const names = () => ev(`[...wins.values()].map(p=>p.t.name)`);
+          const at = (h, m) => ev(`(window.__now = new Date(2026,11,21,${h},${m}).getTime(), runSlots(), 0)`);
+          out.start = await names();
+          await ev(`document.querySelector("#sched").click()`); await wait(300);
+          out.defaultChoice = await ev(`document.querySelector("#stile").value`); out.showChoices = await ev(`[...document.querySelectorAll("#sshow option")].map(o=>o.value)`);
+          await ev(`(()=>{ const set=(q,v)=>document.querySelector(q).value=v; set("#stile","__new"); set("#sshow","front"); set("#surl","http://127.0.0.1:${port}/otters"); set("#stitle","Otters"); set("#sfrom","22:00"); set("#sto","23:00"); document.querySelector("#sunm").checked=true; document.querySelector("#sadd").click(); return 0 })()`);
+          await wait(300);
+          out.saved = await ev(`slots.map(x=>[x.spawn,x.show,x.label,x.unmute])`);
+          out.beforeStart = await names();
+          await at(21, 59); out.at2159 = await names();
+          await at(22, 30); await wait(2500);
+          out.at2230 = await names(); out.focusedName = await ev(`focused && focused.t.name`); out.taskbar = await ev(`[...document.querySelectorAll("#tasks .nm")].map(b=>b.textContent)`);
+          out.url = await ev(`[...wins.values()].find(p=>p.t.name==="Otters").t.url`);
+          out.mutedState = await ev(`[...wins.values()].find(p=>p.t.name==="Otters").wv.isAudioMuted()`);
+          out.banner = await ev(`document.querySelector("#bantrack").textContent`);
+          await at(22, 45); out.stillOne = (await names()).filter((n) => n === "Otters").length;
+          await at(23, 30); await wait(300); out.at2330 = await names(); out.bannerAfter = await ev(`document.querySelector("#banner").hidden`);
+          // you close the show window yourself: it stays closed until the slot ends
+          await at(22, 30); await wait(2000); out.reopened = (await names()).includes("Otters");
+          await ev(`(closeSpawned([...wins.values()].find(p=>p.t.name==="Otters")), runSlots(), 0)`); await wait(300);
+          out.afterDismiss = (await names()).includes("Otters"); await at(22, 50); out.stillClosed = !(await names()).includes("Otters");
+          await at(23, 30); await at(22, 30); await wait(1500); out.nextNightOpens = (await names()).includes("Otters");
+          await at(23, 30);
+          // existing window, brought to the front at full size, then restored
+          await ev(`(slots.length=0, slots.push({id:"aaaaaaaaaaaa", tile:[...wins.values()].find(p=>p.t.name==="a").t.id, url:"http://127.0.0.1:${port}/show", start:"20:00", end:"21:00", days:[], unmute:false, spawn:false, show:"max", label:"A show", home:null}), 0)`);
+          await at(20, 30); await wait(2000);
+          out.maxAtStart = await ev(`[...wins.values()].find(p=>p.t.name==="a").t.g.max`); out.frontA = await ev(`focused && focused.t.name`);
+          await at(21, 30); await wait(1500);
+          out.maxAtEnd = await ev(`[...wins.values()].find(p=>p.t.name==="a").t.g.max`); out.backUrl = await ev(`[...wins.values()].find(p=>p.t.name==="a").t.url`);
+          // a slot whose window was removed can't run, and the banner must not claim it is playing
+          await ev(`(slots.length=0, slots.push({id:"bbbbbbbbbbbb", tile:"cccccccccccc", url:"http://127.0.0.1:${port}/x", start:"20:00", end:"21:00", days:[], unmute:false, spawn:false, show:"front", label:"Ghost show", home:null}), 0)`);
+          await at(20, 30); await ev(`document.querySelector("#sched").click()`); await wait(300);
+          out.ghostBanner = await ev(`document.querySelector("#bantrack").textContent`); out.ghostRow = await ev(`({gone:document.querySelectorAll(".sitem.gone").length, text:document.querySelector(".sitem small").textContent})`);
         } else if (phase === "schedule") {
           await ev(`(async()=>{ for (const n of ["a","b"]) { document.querySelector("#add").click(); document.querySelector("#nm").value=n; document.querySelector("#url").value="http://127.0.0.1:${port}/"+n; document.querySelector("#ok").click(); await new Promise(r=>setTimeout(r,300)); } return 0 })()`);
           await wait(2500);
