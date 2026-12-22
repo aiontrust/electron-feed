@@ -39,6 +39,17 @@ module.exports = (win, { detached }) => {
           const id = tilesFile()[0].id; const c = await session.fromPartition("persist:tile-" + id).cookies.get({ name: "who" }); out.cookieBackAfterRestore = c.length > 0;
           out.stillBare = await ev(`[...document.querySelectorAll(".win")].map(w=>w.classList.contains("bare"))`);
           const list = await ev(`window.feed.listLayouts()`); out.autosAfter = list.filter((x) => x.id && x.auto).length;
+        } else if (phase === "dialogfocus") {
+          await ev(`(async()=>{ document.querySelector("#add").click(); document.querySelector("#nm").value="a"; document.querySelector("#url").value="http://127.0.0.1:${port}/a"; document.querySelector("#ok").click(); await new Promise(r=>setTimeout(r,300)); return 0 })()`);
+          await wait(2000);
+          await ev(`document.querySelector("#add").click()`); await wait(400);
+          out.onOpen = await ev(`document.activeElement.id`);
+          await ev(`(document.querySelector("#url").focus(), 0)`);
+          await ev(`(wins.values().next().value.wv.focus(), 0)`); await wait(100);
+          out.stolen = await ev(`document.activeElement.tagName`);
+          await wait(900);
+          out.back = await ev(`({tag:document.activeElement.tagName, id:document.activeElement.id})`);
+          out.typed = await ev(`(async()=>{ const u=document.querySelector("#url"); u.value="https://example.com"; return u.value })()`);
         } else if (phase === "backdrop") {
           await wait(1500);
           const bg = () => ev(`getComputedStyle(document.querySelector("#desk")).backgroundImage`);

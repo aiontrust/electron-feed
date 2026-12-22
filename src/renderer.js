@@ -325,3 +325,11 @@ try { if (localStorage.ambient === "1") document.body.classList.add("ambient"); 
   tiles.forEach((t) => { if (t.detached) detachedTiles.set(t.id, t); else { t.display = null; openTile(t); } });
   $("#empty").hidden = wins.size > 0 || detachedTiles.size > 0;
   if (!wins.size && !detachedTiles.size) { const ls = (await window.feed.listLayouts()).filter((x) => x.id); if (ls.length) showLayouts("No windows are open. Pick a saved layout to bring them back, or close this and start fresh."); } })();
+
+// keyboard focus for dialogs: a page inside a tile can keep grabbing focus (autofocus, auto-refresh), so typing in a dialog goes nowhere.
+// Take focus back to the dialog when it opens, and again if a tile steals it while a dialog is open.
+{ let lastField = null; const orig = HTMLDialogElement.prototype.showModal;
+  const grab = (d) => { window.feed.focusHost(); setTimeout(() => { try { const f = lastField && d.contains(lastField) ? lastField : d.querySelector("input:not([type=checkbox]):not([type=color]):not([type=range]),select,textarea,button"); if (f) f.focus(); } catch {} }, 0); };
+  HTMLDialogElement.prototype.showModal = function () { orig.call(this); lastField = null; grab(this); };
+  document.addEventListener("focusin", (e) => { if (e.target.closest && e.target.closest("dialog[open]")) lastField = e.target; });
+  setInterval(() => { const d = document.querySelector("dialog[open]"); if (d && document.activeElement && document.activeElement.tagName === "WEBVIEW") grab(d); }, 300); }

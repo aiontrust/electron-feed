@@ -141,6 +141,7 @@ ipcMain.handle("tile:forget", async (_e, id) => {           // remove a tile. It
   if (d.layouts.some((l) => l.tiles.some((t) => t.id === id))) { if (!d.pending.includes(id)) d.pending.push(id); writeL(d); return "kept"; }
   await wipe(id); return "wiped";
 });
+ipcMain.handle("app:focusHost", (e) => { if (fromMain(e)) mainWin.webContents.focus(); });   // take keyboard focus back from a page inside a tile
 ipcMain.handle("app:fullscreen", (e) => { const w = BrowserWindow.fromWebContents(e.sender); if (!w || w !== mainWin) return false; w.setFullScreen(!w.isFullScreen()); return w.isFullScreen(); });   // whole-display fullscreen for the app window itself
 // On-air panel: a small always-on-top window that shows which tiles are audible and lets you mute them.
 // It is a separate window on purpose, so a Window Capture of the app never includes it.
